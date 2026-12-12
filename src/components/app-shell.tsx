@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth-controls";
 import type { ShellStats } from "@/lib/services/activity";
+import { SITE_NAME } from "@/lib/site";
 import { CardsIcon, ChartIcon, FlameIcon, HomeIcon, PathIcon, PencilIcon } from "./icons";
 import { ReportProblem } from "./report-problem";
 
@@ -31,8 +32,11 @@ export function isFocusRoute(pathname: string) {
 
 function Logo() {
   return (
-    <Link href="/" className="font-display text-lg font-semibold tracking-tight text-text">
-      TCF <span className="text-accent">Coach</span>
+    <Link href="/" className="block font-display leading-tight tracking-tight text-text" aria-label={SITE_NAME}>
+      <span className="block text-lg font-semibold">
+        TCF <span className="text-accent">French</span>
+      </span>
+      <span className="hidden text-xs font-medium text-muted sm:block">Learning Platform</span>
     </Link>
   );
 }
@@ -77,8 +81,8 @@ function Sidebar({ pathname, account, stats, mode, model }: { pathname: string; 
         <span className="hidden lg:inline">
           <Logo />
         </span>
-        <Link href="/" className="font-display text-xl font-bold text-accent lg:hidden" aria-label="TCF Coach">
-          TC
+        <Link href="/" className="font-display text-lg font-bold text-accent lg:hidden" aria-label={SITE_NAME}>
+          TCF
         </Link>
       </div>
 

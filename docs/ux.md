@@ -1,6 +1,6 @@
 # UX and visual design
 
-TCF Coach is a study tool for adults. The interface has one job: keep the learner moving to the next useful thing
+The TCF French Learning Platform is a study tool for adults. The interface has one job: keep the learner moving to the next useful thing
 with as little friction as possible.
 
 The design system started from the [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) skill.

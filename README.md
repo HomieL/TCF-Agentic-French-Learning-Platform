@@ -1,8 +1,32 @@
-# Adaptive TCF Canada French Learning Agent
+# TCF Agentic French Learning Platform
 
-A learning system that keeps a persistent learner model, plans adaptive daily French sessions,
-tracks recurring errors, schedules spaced reviews, and prepares for the TCF Canada exam.
-Design: [docs/design.md](docs/design.md). Learning path (zero to B2): [docs/curriculum.md](docs/curriculum.md).
+Adaptive French learning for the TCF Canada exam, from zero to B2 (target NCLC 7).
+It keeps a persistent model of what each learner knows, plans every session from their recurring errors and due reviews,
+and uses an LLM only inside a deterministic flow that validates everything the model proposes.
+
+**Live:** <https://frenchlearningplatform.vercel.app> (free; try it as a guest, no sign-up)
+
+## What makes it agentic, and safe
+
+- **Stateful adaptive sessions.** A deterministic planner builds each session from the learner model: the next lesson on a
+  63-lesson path, FSRS reviews, recurring errors in an error library, and Beta-Bernoulli mastery per concept.
+- **Tool-calling behind a state machine.** Each answer moves through an explicit attempt pipeline. The model (Claude) fills
+  constrained steps by calling tools; its proposals are validated against JSON Schema, and claims that do not quote the
+  learner's own text are dropped. The model never writes to the database or decides what happens next.
+- **AI only where it is needed.** Answers with a key are checked first by an offline analyzer: word alignment plus a French
+  lexicon (Lexique 3.83) explains provable errors such as auxiliary, agreement, accents and homophones with no model call
+  ([docs/grading.md](docs/grading.md)).
+- **Exact exam facts from records, not the model.** TCF structure and the IRCC NCLC table come from a provenance-tracked
+  rule store with source URLs and verification dates.
+- **Measured, not claimed.** A fixed 57-case feedback eval set and runner (`npm run eval`) report correction accuracy,
+  unsupported claims, latency p50/p95, tokens and cost ([evals/feedback/](evals/feedback/)). The cases are author-labeled;
+  no teacher review yet.
+
+Stack: Next.js 16, React 19, TypeScript, Postgres (Neon; PGlite locally) with Drizzle, Better Auth, Anthropic Claude
+(grading), Google Gemini (exercise generation only; learner text is never sent to it), Vitest and Playwright.
+
+Docs: [design](docs/design.md) · [learning path](docs/curriculum.md) · [grading](docs/grading.md) ·
+[vocabulary](docs/vocabulary.md) · [UX](docs/ux.md)
 
 ## Run it
 
@@ -57,4 +81,6 @@ taught one at a time inside the daily sessions and gated on mastery; onboarding 
 some French. The lessons are author-written and not yet teacher-reviewed. **Words**: 3,956 core words A1–B2 (93.9% coverage of held-out public-service texts at B2) as
 spaced-repetition flashcards with native-speaker recordings, built from open datasets and reviewed
 ([docs/vocabulary.md](docs/vocabulary.md)). **Listening**: dictation and listen-and-choose items with the browser's voice.
-Speaking practice, a timed full-section mode and weekly reports are not built yet. No usage or accuracy metrics have been measured.
+**Offline grading**: closed answers that miss the key are explained from a French lexicon when the error is provable,
+and only the rest go to the model. Speaking practice, a timed full-section mode and weekly reports are not built yet.
+No usage metrics have been measured; feedback quality has only been measured on the synthetic eval set above.
