@@ -23,7 +23,7 @@ export default async function AccountPage() {
         <p className="text-sm text-muted">
           {user.isGuest ? (
             <>
-              You are using TCF Coach as a guest.{" "}
+              You are using the TCF French Learning Platform as a guest.{" "}
               <Link href="/sign-in" className="underline">
                 Create an account
               </Link>{" "}

@@ -8,6 +8,7 @@ import { getProvider } from "@/lib/llm";
 import { getShellStats } from "@/lib/services/activity";
 import { getProfile } from "@/lib/services/profile";
 import { currentUser } from "@/lib/session";
+import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no request to Google from the learner's browser.
@@ -16,8 +17,11 @@ const heading = Lexend({ variable: "--font-heading", subsets: ["latin", "latin-e
 const body = Source_Sans_3({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
-  title: "TCF Coach",
-  description: "Adaptive TCF Canada French practice with a persistent learner model.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { type: "website", siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION, url: "/" },
+  twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

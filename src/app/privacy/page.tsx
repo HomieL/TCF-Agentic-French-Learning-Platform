@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privacy · TCF Coach" };
+import { REPO_URL, SITE_NAME } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Privacy" };
 
 const UPDATED = "2026-12-10";
 
@@ -90,9 +92,9 @@ export default function PrivacyPage() {
 
       <Section title="Questions">
         <p>
-          TCF Coach is an independent student project, not affiliated with France Éducation international. For questions or requests, open an
+          {SITE_NAME} is an independent student project, not affiliated with France Éducation international. For questions or requests, open an
           issue on{" "}
-          <a href="https://github.com/HomieL/tcf-french-agent/issues" className="underline" target="_blank" rel="noreferrer">
+          <a href={`${REPO_URL}/issues`} className="underline" target="_blank" rel="noreferrer">
             GitHub
           </a>
           .

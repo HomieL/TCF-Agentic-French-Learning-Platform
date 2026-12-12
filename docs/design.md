@@ -1,4 +1,4 @@
-# Adaptive TCF Canada French Learning Agent
+# TCF Agentic French Learning Platform: design
 
 An AI-native, multimodal French learning system that builds a persistent learner model, generates adaptive daily lessons, tracks recurring mistakes, schedules spaced reviews, and prepares learners for the four components of the **TCF Canada** exam.
 

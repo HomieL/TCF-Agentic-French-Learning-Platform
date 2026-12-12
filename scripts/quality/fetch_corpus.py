@@ -14,7 +14,7 @@ import time
 import urllib.parse
 import urllib.request
 
-UA = {"User-Agent": "Mozilla/5.0 (compatible; tcf-coach-corpus/0.1; vocabulary coverage study, low rate)"}
+UA = {"User-Agent": "Mozilla/5.0 (compatible; tcf-french-learning-corpus/0.1; vocabulary coverage study, low rate)"}
 SEEDS = [
     ("https://www.canada.ca/fr/immigration-refugies-citoyennete/services/nouveaux-immigrants.html", "/fr/immigration-refugies-citoyennete/services/nouveaux-immigrants", 30),
     ("https://www.canada.ca/fr/immigration-refugies-citoyennete/services/citoyennete-canadienne.html", "/fr/immigration-refugies-citoyennete/services/citoyennete-canadienne", 8),

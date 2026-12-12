@@ -1,4 +1,4 @@
-# TCF French Learning Agent
+# TCF Agentic French Learning Platform
 
 Adaptive French learning system for TCF Canada (target: NCLC 7 in all four skills).
 Full design: `docs/design.md`. Read it before making architectural decisions.

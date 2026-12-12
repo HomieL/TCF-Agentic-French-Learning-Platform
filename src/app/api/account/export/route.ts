@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   return new Response(JSON.stringify(data, null, 2), {
     headers: {
       "content-type": "application/json; charset=utf-8",
-      "content-disposition": `attachment; filename="tcf-coach-export-${date}.json"`,
+      "content-disposition": `attachment; filename="tcf-french-learning-export-${date}.json"`,
       "cache-control": "no-store",
     },
   });
