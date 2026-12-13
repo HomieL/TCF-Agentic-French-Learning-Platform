@@ -29,7 +29,22 @@ teacher has scored the text, so rubric agreement is not claimed before then.
 ## Running it
 
 `npm run eval -- --grader offline` (free) or `--grader model|routed --provider anthropic --allow-spend` (paid).
-Reports go to `reports/`; see `docs/grading.md` for the graders and how to read a report.
+A small model behind an OpenAI-style API: `--provider openai-compatible --model <name> [--base-url <url>]`
+(free on a local server; a hosted one needs `--allow-spend`), plus `--extra-body '<json>'` for server switches
+(e.g. Qwen3's thinking off) and `--served-by "<server and flags>"`, both recorded in the report. `--set synthetic`
+runs the synthetic set below.
+Reports go to `reports/`, with every metric broken down by item type; see `docs/grading.md` for the graders and
+how to read a report.
+
+## The synthetic set
+
+`cases.synthetic.v1.json` (328 cases) is generated, not written: `npm run synth` changes one word of a curated
+item's answer key in a controlled way (tense, mood, person, auxiliary, agreement, preposition, pronoun, article,
+accent, homophone), so the error and its correction are known by construction, and turns a second accepted answer
+into a correct answer the key leaves out. Its labels are `rule_generated`: reports on it say so and never describe
+a number as agreement with teachers. It is the held-out 20% of items; the rest is training data for a small grader
+(`data/training/`, not committed). Don't edit it by hand: change the generator or the items and rerun
+`npm run synth` (a test fails when the file is out of date). See `docs/grading.md`, "Synthetic data".
 
 ## Metrics (all reported with their counts)
 

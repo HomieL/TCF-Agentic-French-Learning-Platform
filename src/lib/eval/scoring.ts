@@ -7,9 +7,9 @@
  * A matched error is correctly fixed when applying the predicted correction leaves one of the
  * label's `fixes` in the text.
  */
-import { containsFragment, replaceFragment } from "@/lib/domain/text";
+import { containsFragment } from "@/lib/domain/text";
 
-import { fixesOf, locate, type FeedbackCase } from "./feedback-set";
+import { fixesOf, locate, locateWord, type FeedbackCase } from "./feedback-set";
 
 export interface Prediction {
   caseId: string;
@@ -51,7 +51,7 @@ export function scoreCase(c: FeedbackCase, p: Prediction): CaseScore {
   const labels = c.labels.errors;
   const ignored = c.labels.ignoreSpans.map((t) => locate(c.response, t)!);
   const predicted = p.errors
-    .map((e) => ({ ...e, at: locate(c.response, e.original) }))
+    .map((e) => ({ ...e, at: locateWord(c.response, e.original) }))
     .filter((e) => !(e.at && ignored.some((g) => overlaps(g, e.at!))));
   const used = new Set<number>();
   let found = 0;
@@ -67,7 +67,8 @@ export function scoreCase(c: FeedbackCase, p: Prediction): CaseScore {
     }
     used.add(i);
     found++;
-    const corrected = replaceFragment(c.response, predicted[i].original, predicted[i].correction);
+    const hit = predicted[i].at!;
+    const corrected = c.response.slice(0, hit[0]) + predicted[i].correction + c.response.slice(hit[1]);
     if (fixesOf(label).some((f) => containsFragment(corrected, f))) fixedCorrectly++;
   }
 

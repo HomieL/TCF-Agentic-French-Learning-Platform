@@ -125,6 +125,33 @@ describe("offline grader: what it does not claim", () => {
     }
   });
 
+  it("only claims agreement when the word it agrees with is in the answer", () => {
+    // Provable: the noun or subject pronoun fixes the form.
+    for (const [response, key] of [
+      ["Ma sœur est très grand.", "Ma sœur est très grande."],
+      ["Mes sœurs sont sorti hier soir.", "Mes sœurs sont sorties hier soir."],
+      ["Les lettres que j'ai écrit sont sur la table.", "Les lettres que j'ai écrites sont sur la table."],
+      ["Ce sont des livres intéressant.", "Ce sont des livres intéressants."],
+      ["Elle est parti à huit heures.", "Elle est partie à huit heures."],
+    ]) {
+      expect(one(response, key).confident, response).toBe(true);
+    }
+    // Not provable: « je » has no gender, « Montréal » isn't in the dictionary, and « ces souliers … petits » agrees
+    // with itself. These may be correct variants the key leaves out, so they go to a model.
+    for (const [response, key] of [
+      ["Quand je suis sortie du métro, il faisait froid.", "Quand je suis sorti du métro, il faisait froid."],
+      ["Montréal est plus grand que Québec.", "Montréal est plus grande que Québec."],
+      ["Ces souliers sont trop petits.", "Ces chaussures sont trop petites."],
+    ]) {
+      expect(one(response, key).confident, response).toBe(false);
+    }
+  });
+
+  it("reads words written with the œ ligature, which Lexique spells « oe »", () => {
+    expect(analyses("sœur").some((a) => a.pos === "NOM" && a.gender === "f")).toBe(true);
+    expect(analyses("cœur").length).toBeGreaterThan(0);
+  });
+
   it("is unsure when the answer is far from every key", () => {
     const r = one("Sorry, I don't know.", "Nous allons au cinéma ce soir.");
     expect(r.confident).toBe(false);

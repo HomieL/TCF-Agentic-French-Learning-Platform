@@ -56,7 +56,7 @@ export interface LlmUsage {
   outputTokens: number;
 }
 
-export type ProviderName = "anthropic" | "mock" | "gemini";
+export type ProviderName = "anthropic" | "mock" | "gemini" | "openai-compatible";
 
 export interface LlmCallResult<T> {
   output: T;
@@ -75,8 +75,10 @@ export interface ExerciseGenerator {
 }
 
 export interface LlmProvider {
-  readonly name: "anthropic" | "mock";
+  readonly name: "anthropic" | "mock" | "openai-compatible";
   readonly model: string;
+  /** Set when this provider analyzes with its own prompt (recorded on each model run instead of PROMPT_VERSIONS.analyze). */
+  readonly analyzePromptVersion?: string;
   /** Set when exercise generation is routed to a different provider than analysis. */
   readonly generator?: { name: ProviderName; model: string };
   generateExercises(req: GenerateRequest): Promise<LlmCallResult<GenerationOutput>>;

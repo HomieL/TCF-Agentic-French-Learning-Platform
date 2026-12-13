@@ -113,11 +113,13 @@ export function percentile(values: number[], p: number): number | null {
 }
 
 export interface EvalReport {
-  set: { name: string; version: number; cases: number; teacherReviewed: number };
+  set: { name: string; version: number; cases: number; teacherReviewed: number; ruleGenerated: number };
   grader: GraderName;
   provider: string | null;
   model: string | null;
   promptVersion: string | null;
+  /** How the model was served and any extra request fields, so a small-model run can be reproduced. */
+  serving: { server: string | null; extraBody: Record<string, unknown> | null } | null;
   runAt: string;
   commit: string | null;
   /** Cases with a prediction; the metrics are computed over these only. */
@@ -134,6 +136,11 @@ export interface EvalReport {
     errorRecall: Ratio;
   };
   metrics: FeedbackMetrics;
+  /**
+   * The same metrics per exercise type. A cheaper grader is promoted per type, only where it matches the
+   * reference grader there (#52), so a single overall number is not enough.
+   */
+  byItemType: Record<string, { cases: number; graded: number; metrics: FeedbackMetrics; perCaseP50: number | null; perCaseP95: number | null }>;
   latencyMs: { perCaseP50: number | null; perCaseP95: number | null; modelCallP50: number | null; modelCallP95: number | null };
   usage: { modelCalls: number; inputTokens: number; outputTokens: number; costUsd: number };
   cases: (CaseScore & { path: CasePath; ms: number; offlineConfident: boolean | null })[];
@@ -146,6 +153,7 @@ export async function runFeedbackEval(opts: {
   provider: LlmProvider | null;
   commit?: string | null;
   now?: Date;
+  serving?: EvalReport["serving"];
 }): Promise<EvalReport> {
   const { db, set, grader, provider } = opts;
   if (grader !== "offline" && !provider) throw new Error(`The ${grader} grader needs a provider`);
@@ -172,11 +180,13 @@ export async function runFeedbackEval(opts: {
       version: set.version,
       cases: set.cases.length,
       teacherReviewed: set.cases.filter((c) => c.review.status === "teacher_reviewed").length,
+      ruleGenerated: set.cases.filter((c) => c.review.status === "rule_generated").length,
     },
     grader,
     provider: grader === "offline" ? null : (provider?.name ?? null),
     model: grader === "offline" ? null : (provider?.model ?? null),
-    promptVersion: grader === "offline" ? null : PROMPT_VERSIONS.analyze,
+    promptVersion: grader === "offline" ? null : (provider?.analyzePromptVersion ?? PROMPT_VERSIONS.analyze),
+    serving: grader === "offline" ? null : (opts.serving ?? null),
     runAt: (opts.now ?? new Date()).toISOString(),
     commit: opts.commit ?? null,
     graded: scored.length,
@@ -188,6 +198,23 @@ export async function runFeedbackEval(opts: {
       errorRecall: ratio(sum(confidentScores.map((s) => s.found)), sum(confidentScores.map((s) => s.labeled ?? 0))),
     },
     metrics: aggregate(scored.map((s) => s.score)),
+    byItemType: Object.fromEntries(
+      [...new Set(set.cases.map((c) => c.exercise.type))].sort().map((type) => {
+        const ids = new Set(set.cases.filter((c) => c.exercise.type === type).map((c) => c.id));
+        const typeScores = scored.filter((x) => ids.has(x.run.caseId));
+        const typeRuns = runs.filter((r) => ids.has(r.caseId));
+        return [
+          type,
+          {
+            cases: ids.size,
+            graded: typeScores.length,
+            metrics: aggregate(typeScores.map((x) => x.score)),
+            perCaseP50: percentile(typeRuns.map((r) => r.ms), 50),
+            perCaseP95: percentile(typeRuns.map((r) => r.ms), 95),
+          },
+        ];
+      }),
+    ),
     latencyMs: {
       perCaseP50: percentile(runs.map((r) => r.ms), 50),
       perCaseP95: percentile(runs.map((r) => r.ms), 95),
@@ -236,9 +263,14 @@ export function reportMarkdown(r: EvalReport): string {
     `# Feedback eval: ${who}`,
     "",
     `Set ${r.set.name} v${r.set.version}, ${r.set.cases} cases, run ${r.runAt}${r.commit ? ` at ${r.commit.slice(0, 7)}${r.commit.endsWith("+dirty") ? " with uncommitted changes" : ""}` : ""}.`,
+    ...(r.serving ? ["", `Served by ${r.serving.server ?? "an unnamed server"}${r.serving.extraBody ? `; extra request fields ${JSON.stringify(r.serving.extraBody)}` : ""}.`] : []),
     "",
     `**Labels: ${r.set.teacherReviewed} of ${r.set.cases} cases are teacher-reviewed.** ${
-      r.set.teacherReviewed === 0 ? "Every label is the author's, so these numbers measure agreement with the author, not with teachers." : ""
+      r.set.teacherReviewed > 0
+        ? ""
+        : r.set.ruleGenerated === r.set.cases
+          ? "Every label is rule-generated (a known change to a correct answer, lib/grading/synthetic.ts), so these numbers measure agreement with the generator, not with teachers."
+          : "Every label is the author's, so these numbers measure agreement with the author, not with teachers."
     }`,
     "",
     `Graded ${r.graded} cases. Paths: ${Object.entries(r.paths)
@@ -257,6 +289,15 @@ export function reportMarkdown(r: EvalReport): string {
     `| Task agreement | ${pct(m.taskCompletionAgreement)} |`,
     `| Unsupported-claim rate | ${pct(m.unsupportedClaimRate)} |`,
     `| Rubric (teacher-scored texts) | ${m.rubric.scored === 0 ? "none scored yet" : `${pct(m.rubric.rangeContainsTeacher)} in range, MAE ${m.rubric.midpointMae?.toFixed(2)}`} |`,
+    "",
+    "By item type (a grader is promoted per type, so each type needs enough cases to judge):",
+    "",
+    "| Type | Cases | Graded | Error recall | False corrections | Verdict agreement | Unsupported claims | p50 / p95 ms |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...Object.entries(r.byItemType).map(
+      ([type, t]) =>
+        `| ${type} | ${t.cases} | ${t.graded} | ${pct(t.metrics.errorRecall)} | ${pct(t.metrics.falseCorrectionRate)} | ${pct(t.metrics.verdictAgreement)} | ${pct(t.metrics.unsupportedClaimRate)} | ${t.perCaseP50 ?? "n/a"} / ${t.perCaseP95 ?? "n/a"} |`,
+    ),
     "",
     "Offline analyzer, on closed answers that did not match a key exactly:",
     "",
