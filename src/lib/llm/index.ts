@@ -3,6 +3,7 @@ import type { ThinkingLevel } from "@google/genai";
 
 import { GeminiGenerator } from "./gemini";
 import { MockProvider } from "./mock";
+import { OpenAICompatibleProvider } from "./openai-compatible";
 import type { AnalysisTools, AnalyzeRequest, ExerciseGenerator, GenerateRequest, LlmProvider } from "./provider";
 import type { WritingAssessmentRequest } from "./writing-assessment";
 
@@ -44,6 +45,26 @@ export class RoutedProvider implements LlmProvider {
   }
 }
 
+/**
+ * LLM_PROVIDER=openai-compatible: a small model behind an OpenAI-style API (SMALL_MODEL_BASE_URL, SMALL_MODEL_NAME,
+ * optional SMALL_MODEL_API_KEY), e.g. a local Ollama. Learner text goes to that host, so on Vercel it also needs
+ * SMALL_MODEL_IN_PRODUCTION=1, which must only be set once /privacy names the host. Otherwise: null (mock).
+ */
+export function smallModelFromEnv(env: Record<string, string | undefined> = process.env): OpenAICompatibleProvider | null {
+  const model = env.SMALL_MODEL_NAME;
+  if (!model) return null;
+  if (env.VERCEL && env.SMALL_MODEL_IN_PRODUCTION !== "1") {
+    console.warn("LLM_PROVIDER=openai-compatible ignored on Vercel: set SMALL_MODEL_IN_PRODUCTION=1 after /privacy names the host.");
+    return null;
+  }
+  return new OpenAICompatibleProvider({
+    baseUrl: env.SMALL_MODEL_BASE_URL || "http://localhost:11434/v1",
+    model,
+    apiKey: env.SMALL_MODEL_API_KEY || undefined,
+    timeoutMs: Number(env.SMALL_MODEL_TIMEOUT_MS) || undefined,
+  });
+}
+
 /** Who handles exercise generation for this provider (itself unless generation is routed). */
 export function generatorOf(provider: LlmProvider): { name: string; model: string } {
   return provider.generator ?? { name: provider.name, model: provider.model };
@@ -60,8 +81,10 @@ export function getProvider(): LlmProvider {
   if (cached) return cached;
   const forced = process.env.LLM_PROVIDER;
   const hasKey = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-  const primary: LlmProvider =
-    forced === "mock" || (!hasKey && forced !== "anthropic")
+  const small = forced === "openai-compatible" ? smallModelFromEnv() : null;
+  const primary: LlmProvider = small
+    ? small
+    : forced === "mock" || forced === "openai-compatible" || (!hasKey && forced !== "anthropic")
       ? new MockProvider()
       : new AnthropicProvider({
           model: process.env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,

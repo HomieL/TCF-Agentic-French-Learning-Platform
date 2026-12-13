@@ -67,7 +67,7 @@ export async function analyzeWithModel(
   };
 
   const { tools, linkableErrorIds } = makeAnalysisTools(db, userId);
-  const run = await runModel(db, { userId, purpose, provider, promptVersion: PROMPT_VERSIONS.analyze }, () =>
+  const run = await runModel(db, { userId, purpose, provider, promptVersion: provider.analyzePromptVersion ?? PROMPT_VERSIONS.analyze }, () =>
     provider.analyzeResponse(request, tools),
   );
   if (!run.ok) {

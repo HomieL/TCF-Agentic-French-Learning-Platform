@@ -553,8 +553,60 @@ function analyzeOne(response: string, target: string): OfflineResult {
   const isCorrect = edits.length === 0;
   const confident =
     isCorrect ||
-    (edits.length <= CONFIDENT_MAX_EDITS && similarity >= CONFIDENT_MIN_SIMILARITY && edits.every((e) => e.cls !== "other" && e.original));
+    (edits.length <= CONFIDENT_MAX_EDITS &&
+      similarity >= CONFIDENT_MIN_SIMILARITY &&
+      edits.every((e) => e.cls !== "other" && e.original && (e.cls !== "agreement" || agreementProvable(response, e))));
   return { target, similarity, isCorrect, confident, edits };
+}
+
+/** Gender and number a word shows on its own: "" where it doesn't say. */
+type GN = { gender: string; number: string };
+
+const PRONOUN_GN: Record<string, GN> = {
+  il: { gender: "m", number: "s" },
+  elle: { gender: "f", number: "s" },
+  ils: { gender: "m", number: "p" },
+  elles: { gender: "f", number: "p" },
+};
+
+/** What an agreeing form (adjective, participle, noun) marks: from its adjective reading or participle features. */
+function marks(form: string): GN[] {
+  return analyses(form.toLowerCase()).flatMap((a) => {
+    const pp = participle(a);
+    if (pp) {
+      const f = pp.split(":")[2] ?? "";
+      return [{ gender: f.match(/[mf]/)?.[0] ?? "", number: f.match(/[sp]/)?.[0] ?? "" }];
+    }
+    return a.pos === "ADJ" || a.pos === "NOM" ? [{ gender: a.gender, number: a.number }] : [];
+  });
+}
+
+const agrees = (a: GN, b: GN) => (!a.gender || !b.gender || a.gender === b.gender) && (!a.number || !b.number || a.number === b.number);
+
+/**
+ * An agreement error is provable only when the word it agrees with is in the answer and fixes the form: « Ma sœur
+ * est très grand » (sœur is feminine), not « Je suis sortie » (who is « je »?) or « Montréal est plus grand ». The
+ * nearest noun or subject pronoun before the word must agree with the key's form and not with the learner's.
+ * Otherwise the answer may be a correct variant the key leaves out, and a model has to judge it.
+ */
+function agreementProvable(response: string, e: OfflineEdit): boolean {
+  const lastWord = (t: string) => t.match(/[\p{L}\p{M}]+/gu)?.at(-1) ?? "";
+  const learner = marks(lastWord(e.original));
+  const key = marks(lastWord(e.correction));
+  if (learner.length === 0 || key.length === 0) return false;
+  const at = response.toLowerCase().indexOf(e.original.toLowerCase());
+  const before = (at < 0 ? response : response.slice(0, at)).match(/[\p{L}\p{M}]+/gu) ?? [];
+  for (const w of before.reverse().slice(0, 8)) {
+    const word = w.toLowerCase();
+    const readings = analyses(word);
+    // Function words with a rare noun reading (« est », the east; « plus ») are not what a word agrees with.
+    const functionWord = readings.some((a) => a.pos === "AUX" || a.pos === "ADV" || a.pos === "PRE" || a.pos === "CON" || a.pos.startsWith("PRO") || a.pos.startsWith("ART"));
+    const controller = PRONOUN_GN[word] ? [PRONOUN_GN[word]] : functionWord ? [] : readings.filter((a) => a.pos === "NOM" && (a.gender || a.number));
+    if (controller.length === 0) continue;
+    const c = controller[0];
+    return key.some((k) => agrees(c, k)) && !learner.some((l) => agrees(c, l));
+  }
+  return false;
 }
 
 /** Compare with every accepted answer and keep the closest (then the one with fewest edits). */

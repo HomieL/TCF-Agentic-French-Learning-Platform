@@ -51,11 +51,39 @@ function build(): Map<string, Analysis[]> {
 /** Every analysis of a lower-case form; empty when the form is not in the table. */
 export function analyses(form: string): Analysis[] {
   index ??= build();
-  return index.get(form) ?? [];
+  // Lexique writes the ligatures out: « sœur » is listed as « soeur ».
+  return index.get(form) ?? index.get(form.replace(/œ/g, "oe").replace(/æ/g, "ae")) ?? [];
 }
 
 export function isKnownForm(form: string): boolean {
   return analyses(form).length > 0;
+}
+
+export interface LemmaForm extends Analysis {
+  form: string;
+}
+
+let byLemma: Map<string, LemmaForm[]> | null = null;
+
+/** Every form of a lemma with its analysis (all parts of speech), for generating inflection variants. */
+export function formsOfLemma(lemma: string): LemmaForm[] {
+  if (!byLemma) {
+    index ??= build();
+    byLemma = new Map();
+    for (const [form, list] of index) {
+      for (const a of list) {
+        const forms = byLemma.get(a.lemma);
+        if (forms) forms.push({ ...a, form });
+        else byLemma.set(a.lemma, [{ ...a, form }]);
+      }
+    }
+  }
+  return byLemma.get(lemma) ?? [];
+}
+
+/** The form of a verb lemma for one Lexique feature such as "ind:imp:1p", or null. */
+export function verbForm(lemma: string, feature: string): string | null {
+  return formsOfLemma(lemma).find((f) => (f.pos === "VER" || f.pos === "AUX") && f.verb.includes(feature))?.form ?? null;
 }
 
 /** True when the two forms can be pronounced the same (any reading of each). */

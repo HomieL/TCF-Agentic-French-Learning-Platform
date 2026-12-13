@@ -22,6 +22,18 @@ describe("feedback eval runner", () => {
     expect(reportMarkdown(r)).toContain("0 of 57 cases are teacher-reviewed");
   });
 
+  it("reports every item type separately, and says where the labels come from", async () => {
+    const set = await loadFeedbackSet("evals/feedback/cases.synthetic.v1.json");
+    const r = await runFeedbackEval({ db: await freshDb(), set, grader: "offline", provider: null });
+    expect(Object.keys(r.byItemType).sort()).toEqual(["fill_blank", "sentence_correction", "translation"]);
+    const total = Object.values(r.byItemType).reduce((n, t) => n + t.cases, 0);
+    expect(total).toBe(set.cases.length);
+    expect(r.set).toMatchObject({ teacherReviewed: 0, ruleGenerated: set.cases.length });
+    const md = reportMarkdown(r);
+    expect(md).toContain("Every label is rule-generated");
+    expect(md).toMatch(/\| fill_blank \| \d+ \| \d+ \|/);
+  });
+
   it("routed: asks the model only for answers the offline analyzer cannot explain, and records its runs", async () => {
     const set = await loadFeedbackSet();
     const db = await freshDb();

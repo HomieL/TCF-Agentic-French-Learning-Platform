@@ -9,7 +9,7 @@
  */
 import { z } from "zod";
 
-import { KNOWLEDGE_POINTS } from "@/lib/content/knowledge-points";
+import { ALL_KNOWLEDGE_POINT_KEYS } from "@/lib/content/knowledge";
 import { TCF_WRITING_TASKS } from "@/lib/content/tcf-writing-tasks";
 import { CEFR_LEVELS } from "@/lib/domain/exercise";
 import { containsFragment, countWords, replaceFragment } from "@/lib/domain/text";
@@ -36,7 +36,8 @@ const LabeledError = z.object({
 export type LabeledError = z.infer<typeof LabeledError>;
 
 const Review = z.object({
-  status: z.enum(["author_labeled", "teacher_reviewed"]),
+  /** rule_generated: synthetic cases whose labels come from how they were built (lib/grading/synthetic.ts). */
+  status: z.enum(["author_labeled", "rule_generated", "teacher_reviewed"]),
   reviewer: z.string().optional(),
   date: z.string().optional(),
 });
@@ -46,7 +47,7 @@ export const FeedbackCase = z.object({
   kind: z.enum(CASE_KINDS),
   tags: z.array(z.string()).default([]),
   exercise: z.object({
-    type: z.enum(["translation", "short_writing", "sentence_correction"]),
+    type: z.enum(["translation", "fill_blank", "short_writing", "sentence_correction"]),
     instructions: z.string(),
     prompt: z.string(),
     conceptKey: z.string().nullable(),
@@ -97,6 +98,19 @@ export function locate(text: string, fragment: string, from = 0): [number, numbe
   return i < 0 ? null : [i, i + f.length];
 }
 
+/**
+ * Like locate, but prefers an occurrence that is a whole word or words: a grader that flags "a" in
+ * "jusqu'a 18 heures" means that "a", not the one inside "J'ai". Falls back to the first occurrence.
+ */
+export function locateWord(text: string, fragment: string): [number, number] | null {
+  const letter = /[\p{L}\p{M}]/u;
+  const first = locate(text, fragment);
+  for (let hit = first; hit; hit = locate(text, fragment, hit[0] + 1)) {
+    if (!letter.test(text[hit[0] - 1] ?? "") && !letter.test(text[hit[1]] ?? "")) return hit;
+  }
+  return first;
+}
+
 function occurrences(text: string, fragment: string): number {
   let n = 0;
   for (let hit = locate(text, fragment); hit; hit = locate(text, fragment, hit[0] + 1)) n++;
@@ -110,7 +124,8 @@ export const fixesOf = (e: LabeledError) => e.fixes ?? [e.correction];
 /** Every problem with the set's labels, as readable strings. An empty list means the set is usable. */
 export function checkFeedbackSet(set: FeedbackSet): string[] {
   const problems: string[] = [];
-  const concepts = new Set(KNOWLEDGE_POINTS.map((k) => k.key));
+  // Every concept seeded into knowledge_points, lesson concepts included.
+  const concepts = ALL_KNOWLEDGE_POINT_KEYS;
   const tasks = new Map(TCF_WRITING_TASKS.map((t) => [t.key, t]));
   const ranges = OFFICIAL_RULES["tcf_canada.ee.tasks"].value.tasks;
   const ids = new Set<string>();

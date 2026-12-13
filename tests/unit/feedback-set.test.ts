@@ -132,6 +132,28 @@ describe("scoreCase", () => {
     expect(fixesOf(c.labels.errors![0])).toContain("sommes allées");
   });
 
+  it("places a short predicted fragment on the whole word, not inside another word", () => {
+    const one = FeedbackSet.parse({
+      name: "t",
+      version: 1,
+      description: "",
+      provenance: "",
+      cases: [
+        {
+          id: "short",
+          kind: "sentence",
+          exercise: { type: "translation", instructions: "", prompt: "", conceptKey: null, cefrLevel: "A2", acceptedAnswers: ["J'ai travaillé jusqu'à 18 heures."] },
+          response: "J'ai travaillé jusqu'a 18 heures.",
+          labels: { errors: [{ span: "a 18 heures", correction: "à 18 heures", category: "spelling", concept: "other" }], isCorrect: false },
+          review: { status: "rule_generated" },
+        },
+      ],
+    }).cases[0];
+    // « a » first occurs inside « J'ai »; the grader means the standalone one.
+    const s = scoreCase(one, { caseId: "short", isCorrect: false, taskCompleted: true, errors: [{ original: "a", correction: "à" }], rawClaims: 1, droppedClaims: 0 });
+    expect(s).toMatchObject({ found: 1, fixedCorrectly: 1, falseCorrections: [] });
+  });
+
   it("counts a found error with a wrong correction as found but not fixed", () => {
     const s = scoreCase(c, predict([{ original: "avons allé", correction: "avons allés" }]));
     expect(s).toMatchObject({ found: 1, fixedCorrectly: 0 });
