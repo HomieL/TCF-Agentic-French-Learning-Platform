@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import type { Db, Tx } from "@/lib/db/client";
 import {
+  aiSpend,
   attempts,
   authUsers,
   errorOccurrences,
@@ -19,6 +20,7 @@ import {
   reviewLogs,
   writingAssessments,
 } from "@/lib/db/schema";
+import { deleteUserSpend, moveUserSpend } from "@/lib/services/budget";
 
 /** Every learner table keyed by user id. Child rows (occurrences, review logs) hang off these by id. */
 const LEARNER_TABLES = [
@@ -57,7 +59,10 @@ export async function deleteLearnerData(tx: Tx, userId: string, opts: { keepMode
   await tx.delete(exercises).where(eq(exercises.userId, userId));
   await tx.delete(lessonSessions).where(eq(lessonSessions.userId, userId));
   await tx.delete(learnerProfiles).where(eq(learnerProfiles.userId, userId));
-  if (!opts.keepModelRuns) await tx.update(modelRuns).set({ userId: DELETED_USER_ID }).where(eq(modelRuns.userId, userId));
+  if (!opts.keepModelRuns) {
+    await tx.update(modelRuns).set({ userId: DELETED_USER_ID }).where(eq(modelRuns.userId, userId));
+    await deleteUserSpend(tx, userId);
+  }
 }
 
 export type TransferOutcome = "moved" | "discarded" | "nothing_to_move";
@@ -72,6 +77,7 @@ export async function transferLearnerData(db: Db, fromUserId: string, toUserId: 
   if (fromUserId === toUserId) return "nothing_to_move";
   return db.transaction(async (tx) => {
     await tx.update(modelRuns).set({ userId: toUserId }).where(eq(modelRuns.userId, fromUserId));
+    await moveUserSpend(tx, fromUserId, toUserId);
 
     const [guestProfile] = await tx.select({ id: learnerProfiles.userId }).from(learnerProfiles).where(eq(learnerProfiles.userId, fromUserId));
     if (!guestProfile) return "nothing_to_move";
@@ -123,5 +129,6 @@ export async function exportLearnerData(db: Db, userId: string) {
     writingAssessments: await db.select().from(writingAssessments).where(eq(writingAssessments.userId, userId)),
     feedbackReports: await db.select().from(feedbackReports).where(eq(feedbackReports.userId, userId)),
     modelRuns: await db.select().from(modelRuns).where(eq(modelRuns.userId, userId)),
+    aiSpend: await db.select().from(aiSpend).where(eq(aiSpend.scope, `user:${userId}`)),
   };
 }

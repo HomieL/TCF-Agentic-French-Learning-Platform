@@ -143,6 +143,36 @@ export const modelRuns = pgTable(
   (t) => [index("model_runs_user_idx").on(t.userId, t.createdAt)],
 );
 
+/**
+ * Paid model spend per UTC day and scope ("global", or "user:<id>"), in micro-USD so sums are exact.
+ * A call first reserves its worst-case cost with a conditional UPDATE (spent + reserved + cost <= cap),
+ * then settles to the real cost. Concurrent requests serialize on the row, so they can't pass a cap together.
+ */
+export const aiSpend = pgTable(
+  "ai_spend",
+  {
+    day: text("day").notNull(),
+    scope: text("scope").notNull(),
+    spentMicros: bigint("spent_micros", { mode: "number" }).notNull().default(0),
+    reservedMicros: bigint("reserved_micros", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.scope] })],
+);
+
+/** One open reservation per in-flight paid call; settled when the call ends, or expired if it never does. */
+export const aiSpendReservations = pgTable(
+  "ai_spend_reservations",
+  {
+    id: text("id").primaryKey(),
+    day: text("day").notNull(),
+    userId: text("user_id").notNull(),
+    amountMicros: bigint("amount_micros", { mode: "number" }).notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    settledAt: ts("settled_at"),
+  },
+  (t) => [index("ai_spend_reservations_open_idx").on(t.settledAt, t.createdAt), index("ai_spend_reservations_user_idx").on(t.userId)],
+);
+
 export const exercises = pgTable(
   "exercises",
   {
