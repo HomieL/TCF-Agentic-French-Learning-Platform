@@ -300,15 +300,18 @@ What the model added, routed (offline first, the model for the rest):
 | False corrections, routed | 10.4% (5/48) | 3.0% (4/133) | 9.9% (11/111) | 6.8% (20/292) |
 | Verdict agreement, routed | 84.9% (45/53) | 97.3% (144/148) | 85.8% (109/127) | 90.9% (298/328) |
 
-On the answers the model graded by itself (the offline analyzer's explained answers left out):
+On the answers sent to the model (the offline analyzer's explained answers left out; a failed call counts
+against the model):
 
-| Model-graded answers only | v1 (33 answers) | Synthetic (177 answers) |
+| Model-graded answers only | v1 (33 answers) | Synthetic (178 answers) |
 | --- | --- | --- |
-| Error recall | 48.6% (17/35) | 83.7% (123/147) |
+| Error recall | 48.6% (17/35) | 83.1% (123/148) |
 | Correct fix when found | 76.5% (13/17) | 85.4% (105/123) |
 | False corrections | 19.0% (4/21) | 13.4% (19/142) |
 | Correct paraphrases marked wrong | 2 of 3 | 50.0% (15/30) |
+| Verdict agreement | 75.8% (25/33) | 83.1% (148/178) |
 | Claims dropped by the validator | 18.5% (5/27) | 9.0% (14/156) |
+| Failed calls | 0 | 1 |
 
 Latency per model call: p50 3.5 s, p95 6.5 s (v1); p50 3.4 s, p95 4.3 s (synthetic). No cost: the model runs
 locally.
@@ -323,6 +326,44 @@ Reading it:
   synthetic, a scorer ambiguity). Routing keeps the analyzer first for that reason.
 - Not promoted for any item type: there is no reference grader run yet to match, and these false-correction
   rates would not pass one.
+
+### LoRA v1: Qwen3-1.7B fine-tuned on the synthetic training split
+
+`scripts/grading/train_lora.py` (TRL `SFTTrainer` + PEFT): LoRA rank 16, alpha 32, dropout 0.05 on all attention
+and MLP projections (17.4M trainable parameters, 1.0% of the model), 3 epochs, learning rate 2e-4 cosine, effective
+batch 16, seed 0, loss on the assistant reply only, the prompt rendered by the model's chat template with thinking
+off exactly as at inference. Data: `grading-synth.v1.jsonl`, 1,161 examples for training and 46 for validation loss
+(11 items held out by hash). 614 s on the RTX 4090. Validation loss 0.021, 0.013, 0.010 after each epoch. The
+adapter merged into the base is served like any model. Training record (settings, data hash, loss history,
+versions): [`2026-12-13-train-qwen3-1.7b-grader-lora-v1.json`](../evals/feedback/reports/2026-12-13-train-qwen3-1.7b-grader-lora-v1.json);
+weights are not committed. Eval reports: [`2026-12-13-routed-qwen3-1.7b-grader-lora-v1.md`](../evals/feedback/reports/2026-12-13-routed-qwen3-1.7b-grader-lora-v1.md),
+[`2026-12-13-synthetic-routed-qwen3-1.7b-grader-lora-v1.md`](../evals/feedback/reports/2026-12-13-synthetic-routed-qwen3-1.7b-grader-lora-v1.md),
+same server settings as above; repeated runs were identical on every case.
+
+Model-graded answers only, base → LoRA v1:
+
+| | v1 (33 answers) | Synthetic (178 answers) |
+| --- | --- | --- |
+| Error recall | 48.6% (17/35) → 42.9% (15/35) | 83.1% (123/148) → 98.0% (145/148) |
+| Correct fix when found | 76.5% (13/17) → 100% (15/15) | 85.4% (105/123) → 97.9% (142/145) |
+| False corrections | 19.0% (4/21) → 6.3% (1/16) | 13.4% (19/142) → 5.2% (8/153) |
+| Correct paraphrases marked wrong | 2 of 3 → 1 of 3 | 50.0% (15/30) → 26.7% (8/30) |
+| Verdict agreement | 75.8% (25/33) → 54.5% (18/33) | 83.1% (148/178) → 93.8% (167/178) |
+| Claims dropped by the validator | 18.5% (5/27) → 19.0% (4/21) | 9.0% (14/156) → 2.5% (4/157) |
+| Model call p50 | 3.5 s → 1.7 s | 3.4 s → 1.8 s |
+
+Reading it:
+- On the synthetic held-out set it is better on every measure. That set is new items, but made by the same
+  generator as the training data, so this mostly shows it learned that distribution: one changed word per answer,
+  templated summaries. Its replies are also half as long.
+- On v1, written by hand, it is more careful but misses more: fewer false corrections and every fix it gives is
+  right, but it calls six wrong translations correct. Five are kinds the generator never makes: « je l'ai
+  téléphoné » (verb construction), « la ville que je suis née » (relative pronoun), « pas de la viande » (partitive
+  after a negation), « pain et fromage » (missing articles), « plus bon » (irregular comparative). One it does make:
+  « que tu viens » for the subjunctive. On short writing, which has no training examples, it found 0 of 10 errors.
+- Not promoted. Next for #52: training data that covers what v1 shows is missing (errors that are not a one-word
+  change, several errors per answer, short writing), then the same comparison. v1 stays the check that the
+  synthetic set cannot be.
 
 ### Options checked
 
@@ -370,7 +411,7 @@ Checked 2026-12-11. Sources are linked; re-check before relying on any of them.
 4. [x] **Synthetic data** (#51, in part): rule-generated held-out set (328 cases) and training split (1,207
    examples), offline results per item type. Still open in #51: a reference run with a model.
 5. [ ] **LoRA-distilled small grader** (#52): fine-tune on the training split, serve behind the provider, promote
-   per item type on the held-out set. Base: Qwen3-1.7B, whose untuned numbers are above. Local GPU (RTX 4090)
-   is available; training needs `peft`/`trl` installed.
+   per item type on the held-out set. Done: `scripts/grading/train_lora.py` and LoRA v1 on Qwen3-1.7B (above):
+   much better on the synthetic held-out set, mixed on v1. To do: broader training data, then retrain.
 6. [ ] **Grammalecte for free writing**, server-side, if the eval shows it adds recall without false
    corrections.
