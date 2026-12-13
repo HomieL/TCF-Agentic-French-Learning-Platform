@@ -143,11 +143,12 @@ database) and writes `evals/feedback/reports/<date>-<grader>[-<model>].json` (pe
 | Grader | What runs | Cost |
 | --- | --- | --- |
 | `offline` | Answer key + offline analyzer only: what a learner gets with no model (unsure answers keep only the edits it explained). Writing cases are not graded. | Free |
-| `model` | Answer key, then the model for every other answer | Paid |
-| `routed` | The production routing above: offline when confident, the model otherwise | Paid, less |
+| `model` | Answer key, then the model for every other answer | Paid (free on a local model) |
+| `routed` | The production routing above: offline when confident, the model otherwise | Paid, less (free on a local model) |
 
 `--provider mock` runs `model` or `routed` against the local stand-in, to check the runner; its numbers say
-nothing about quality and are not committed. Small hosted models will be added as providers (#47).
+nothing about quality and are not committed. Small models run through `--provider openai-compatible` (#47, see
+[Small models](#small-models-and-training-our-own)).
 
 Paid runs need `--allow-spend`; the runner prints the case count and a cost estimate first and records the
 actual tokens and cost from `model_runs`.
@@ -183,7 +184,7 @@ Limits of the set as it stands:
   unlisted correct paraphrase wrong. The synthetic set below does.
 - It has no dictation cases, so homophones and hyphens are covered by unit and integration tests
   only. Dictation never reaches a model in production, so it does not affect which grader is promoted.
-- No model run (`model`, `routed`) has been made.
+- No Claude run has been made. A local small model has (see [First local run](#first-local-run-qwen3-17b)).
 
 The same run at `ce53d37`, after the agreement rule and the ligature fix
 ([`2026-12-13-offline.md`](../evals/feedback/reports/2026-12-13-offline.md)), gives the same numbers: 11 of 36
@@ -262,6 +263,66 @@ unless `SMALL_MODEL_IN_PRODUCTION=1`, which must only be set once `/privacy` nam
 text goes there. Eval: `npm run eval -- --grader routed --provider openai-compatible --model <name> --set synthetic`
 (a local endpoint needs no `--allow-spend`).
 
+Every request carries `max_tokens` (default 2048; an analysis averages a few hundred tokens), so a model that
+loops fails in seconds as a truncated reply instead of running into the timeout. Server-specific switches go in
+`SMALL_MODEL_EXTRA_BODY` / `--extra-body` (a JSON object merged into each request; it cannot replace the model,
+the schema or the cap). The report records the server (`--served-by`) and those fields.
+
+### First local run: Qwen3-1.7B
+
+Qwen3-1.7B (bf16, no fine-tuning) on SGLang 0.5.19 on an RTX 4090, on both sets with the `routed` grader, prompt
+`analyze-small-v1`. Reports: [`2026-12-13-routed-qwen3-1.7b.md`](../evals/feedback/reports/2026-12-13-routed-qwen3-1.7b.md),
+[`2026-12-13-synthetic-routed-qwen3-1.7b.md`](../evals/feedback/reports/2026-12-13-synthetic-routed-qwen3-1.7b.md).
+Labels are the author's (v1) or rule-generated (synthetic); none is teacher-reviewed.
+
+Serving it so that the numbers mean something took three settings, each found by a failed run:
+
+- **Thinking off:** `--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'`. Qwen3 otherwise thinks
+  before answering.
+- **No free whitespace in the JSON:** `--constrained-json-disable-any-whitespace`. With xgrammar's default, the
+  model tried to close an object before a required field, was not allowed to, and wrote newlines and tabs until
+  the cap. Without the flag 43 of 178 calls on the synthetic set failed (every truncated reply inspected in the
+  request log ended in whitespace); with it, 1 of 178.
+- **Deterministic inference:** `--enable-deterministic-inference`. Without it SGLang does not promise the same
+  output for the same request, even at temperature 0, because requests are batched. With it, two runs of v1 gave
+  identical results on every case and identical token counts.
+
+Other server flags used: `--attention-backend triton --sampling-backend pytorch` (the installed flashinfer did not
+match the CUDA headers), `--grammar-backend xgrammar`, `--random-seed 0`.
+
+What the model added, routed (offline first, the model for the rest):
+
+| Synthetic set | Fill-in | Sentence correction | Translation | All |
+| --- | --- | --- | --- | --- |
+| Error recall, offline only | 45.8% (22/48) | 51.4% (74/144) | 54.7% (58/106) | 51.7% (154/298) |
+| Error recall, routed | 89.6% (43/48) | 89.6% (129/144) | 94.3% (100/106) | 91.3% (272/298) |
+| False corrections, routed | 10.4% (5/48) | 3.0% (4/133) | 9.9% (11/111) | 6.8% (20/292) |
+| Verdict agreement, routed | 84.9% (45/53) | 97.3% (144/148) | 85.8% (109/127) | 90.9% (298/328) |
+
+On the answers the model graded by itself (the offline analyzer's explained answers left out):
+
+| Model-graded answers only | v1 (33 answers) | Synthetic (177 answers) |
+| --- | --- | --- |
+| Error recall | 48.6% (17/35) | 83.7% (123/147) |
+| Correct fix when found | 76.5% (13/17) | 85.4% (105/123) |
+| False corrections | 19.0% (4/21) | 13.4% (19/142) |
+| Correct paraphrases marked wrong | 2 of 3 | 50.0% (15/30) |
+| Claims dropped by the validator | 18.5% (5/27) | 9.0% (14/156) |
+
+Latency per model call: p50 3.5 s, p95 6.5 s (v1); p50 3.4 s, p95 4.3 s (synthetic). No cost: the model runs
+locally.
+
+Reading it:
+- The synthetic set is easier than v1: one error per answer, on the app's own items. v1 has several errors per
+  answer and short free writing. On v1's short writing the model found 1 of 10 errors, and all 4 of its false
+  corrections on v1 are there; on v1 translations it made none (per-type table in the report).
+- The weak point is correct answers the key leaves out: the model marks half of them wrong. That is the case a
+  learner notices most, and the one fine-tuning (#52) has examples for.
+- Its false corrections (13–19% on its own answers) are far above the offline analyzer's (0 on v1, 1 of 150 on
+  synthetic, a scorer ambiguity). Routing keeps the analyzer first for that reason.
+- Not promoted for any item type: there is no reference grader run yet to match, and these false-correction
+  rates would not pass one.
+
 ### Options checked
 
 Checked 2026-12-11. Sources are linked; re-check before relying on any of them.
@@ -303,11 +364,12 @@ Checked 2026-12-11. Sources are linked; re-check before relying on any of them.
 2. [x] **Eval runner** with `offline`, `model` and `routed` graders, blind answer keys, committed reports.
    Issue: #13. Still to do: a `model`/`routed` run. Paraphrases the key omits are now in the synthetic set.
 3. [ ] **Small-model comparison** (#47). Done: the OpenAI-compatible provider, `--provider openai-compatible`,
-   and metrics per item type. To do: runs with local and hosted small models on both sets; hosted ones need
-   accounts and a `/privacy` update before they see learner text.
+   metrics per item type, and a first local run (Qwen3-1.7B, both sets, deterministic). To do: other small
+   models (a 4B, hosted ones); hosted ones need accounts and a `/privacy` update before they see learner text.
 4. [x] **Synthetic data** (#51, in part): rule-generated held-out set (328 cases) and training split (1,207
    examples), offline results per item type. Still open in #51: a reference run with a model.
 5. [ ] **LoRA-distilled small grader** (#52): fine-tune on the training split, serve behind the provider, promote
-   per item type on the held-out set. Needs a GPU.
+   per item type on the held-out set. Base: Qwen3-1.7B, whose untuned numbers are above. Local GPU (RTX 4090)
+   is available; training needs `peft`/`trl` installed.
 6. [ ] **Grammalecte for free writing**, server-side, if the eval shows it adds recall without false
    corrections.

@@ -38,6 +38,8 @@ out; items split 20/80 by hash: `evals/feedback/cases.synthetic.v1.json` (328, `
 Small models: `llm/openai-compatible.ts` grades through any OpenAI-style API (Ollama, llama.cpp, vLLM, Groq) in one JSON-schema step with the
 tools prefetched, through the same validator; `LLM_PROVIDER=openai-compatible` locally; on Vercel only with `SMALL_MODEL_IN_PRODUCTION=1`, set
 after /privacy names the host. Goal: grade with the smallest model that matches, per item type; don't default to Claude.
+First local run: Qwen3-1.7B on SGLang (thinking off via `--extra-body`, `--constrained-json-disable-any-whitespace`,
+deterministic inference), both sets, reports in `evals/feedback/reports/` and numbers in `docs/grading.md`; not promoted.
 Grading (`docs/grading.md`, milestone Grading): closed text items that miss the key go first to the offline analyzer (`lib/grading/`: word alignment +
 a Lexique 3.83 form table in `content/morph/`, CC BY-SA), which explains provable form errors (auxiliary, person, agreement, determiners, elision,
 negation, accents, misspellings, homophones via Lexique pronunciations, hyphens) with no model call; anything else is "unsure" and goes to the model.
@@ -56,7 +58,7 @@ Listening: `listen_choice` and `dictation` items derived from lesson examples, g
 UI (`docs/ux.md`): focus-mode sessions (lesson as short cards, one question at a time, Continue/Enter, lesson notes drawer,
 summary), app shell with a sidebar (bottom bar on phones), Today = plan card + primary button with a side rail, session side panel (outline + notes); lesson prose marks French `{…}`, wrong forms `{!…}` and rule titles `# Title` (`content/rich-text.ts`), rendered as rule cards (lead line + `- ` bullets) with playable French and glossary grids; practice items name their `rule` and a few are `check: true` (optional collapsible quick check on that rule card), the rest form a final quiz, 3-step onboarding, keyboard flashcards with
 interval previews, Practice hub; tokens in `globals.css`, Lexend + Source Sans 3 via next/font.
-Not yet: speaking practice, real listening audio for sentences, full 60-minute section mode, weekly reports, a model eval run, small-model runs (#47), a LoRA-distilled grader (#52).
+Not yet: speaking practice, real listening audio for sentences, full 60-minute section mode, weekly reports, a Claude eval run, other small models (#47), a LoRA-distilled grader (#52).
 
 ## Layout
 

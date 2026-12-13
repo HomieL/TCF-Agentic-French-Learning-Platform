@@ -30,7 +30,9 @@ teacher has scored the text, so rubric agreement is not claimed before then.
 
 `npm run eval -- --grader offline` (free) or `--grader model|routed --provider anthropic --allow-spend` (paid).
 A small model behind an OpenAI-style API: `--provider openai-compatible --model <name> [--base-url <url>]`
-(free on a local server; a hosted one needs `--allow-spend`). `--set synthetic` runs the synthetic set below.
+(free on a local server; a hosted one needs `--allow-spend`), plus `--extra-body '<json>'` for server switches
+(e.g. Qwen3's thinking off) and `--served-by "<server and flags>"`, both recorded in the report. `--set synthetic`
+runs the synthetic set below.
 Reports go to `reports/`, with every metric broken down by item type; see `docs/grading.md` for the graders and
 how to read a report.
 

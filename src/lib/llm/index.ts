@@ -47,7 +47,7 @@ export class RoutedProvider implements LlmProvider {
 
 /**
  * LLM_PROVIDER=openai-compatible: a small model behind an OpenAI-style API (SMALL_MODEL_BASE_URL, SMALL_MODEL_NAME,
- * optional SMALL_MODEL_API_KEY), e.g. a local Ollama. Learner text goes to that host, so on Vercel it also needs
+ * optional SMALL_MODEL_API_KEY, SMALL_MODEL_EXTRA_BODY as JSON), e.g. a local Ollama. Learner text goes to that host, so on Vercel it also needs
  * SMALL_MODEL_IN_PRODUCTION=1, which must only be set once /privacy names the host. Otherwise: null (mock).
  */
 export function smallModelFromEnv(env: Record<string, string | undefined> = process.env): OpenAICompatibleProvider | null {
@@ -62,7 +62,16 @@ export function smallModelFromEnv(env: Record<string, string | undefined> = proc
     model,
     apiKey: env.SMALL_MODEL_API_KEY || undefined,
     timeoutMs: Number(env.SMALL_MODEL_TIMEOUT_MS) || undefined,
+    extraBody: parseExtraBody(env.SMALL_MODEL_EXTRA_BODY),
   });
+}
+
+/** SMALL_MODEL_EXTRA_BODY / --extra-body: a JSON object merged into every request; anything else is an error. */
+export function parseExtraBody(raw: string | undefined): Record<string, unknown> | undefined {
+  if (!raw) return undefined;
+  const value: unknown = JSON.parse(raw);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("SMALL_MODEL_EXTRA_BODY must be a JSON object");
+  return value as Record<string, unknown>;
 }
 
 /** Who handles exercise generation for this provider (itself unless generation is routed). */

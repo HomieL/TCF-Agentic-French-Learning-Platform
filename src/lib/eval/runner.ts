@@ -118,6 +118,8 @@ export interface EvalReport {
   provider: string | null;
   model: string | null;
   promptVersion: string | null;
+  /** How the model was served and any extra request fields, so a small-model run can be reproduced. */
+  serving: { server: string | null; extraBody: Record<string, unknown> | null } | null;
   runAt: string;
   commit: string | null;
   /** Cases with a prediction; the metrics are computed over these only. */
@@ -151,6 +153,7 @@ export async function runFeedbackEval(opts: {
   provider: LlmProvider | null;
   commit?: string | null;
   now?: Date;
+  serving?: EvalReport["serving"];
 }): Promise<EvalReport> {
   const { db, set, grader, provider } = opts;
   if (grader !== "offline" && !provider) throw new Error(`The ${grader} grader needs a provider`);
@@ -183,6 +186,7 @@ export async function runFeedbackEval(opts: {
     provider: grader === "offline" ? null : (provider?.name ?? null),
     model: grader === "offline" ? null : (provider?.model ?? null),
     promptVersion: grader === "offline" ? null : (provider?.analyzePromptVersion ?? PROMPT_VERSIONS.analyze),
+    serving: grader === "offline" ? null : (opts.serving ?? null),
     runAt: (opts.now ?? new Date()).toISOString(),
     commit: opts.commit ?? null,
     graded: scored.length,
@@ -259,6 +263,7 @@ export function reportMarkdown(r: EvalReport): string {
     `# Feedback eval: ${who}`,
     "",
     `Set ${r.set.name} v${r.set.version}, ${r.set.cases} cases, run ${r.runAt}${r.commit ? ` at ${r.commit.slice(0, 7)}${r.commit.endsWith("+dirty") ? " with uncommitted changes" : ""}` : ""}.`,
+    ...(r.serving ? ["", `Served by ${r.serving.server ?? "an unnamed server"}${r.serving.extraBody ? `; extra request fields ${JSON.stringify(r.serving.extraBody)}` : ""}.`] : []),
     "",
     `**Labels: ${r.set.teacherReviewed} of ${r.set.cases} cases are teacher-reviewed.** ${
       r.set.teacherReviewed > 0

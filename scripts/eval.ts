@@ -5,6 +5,7 @@
  *   npm run eval -- --grader routed --provider mock
  *   npm run eval -- --grader model --provider anthropic [--model claude-haiku-5-5] --allow-spend
  *   npm run eval -- --grader routed --provider openai-compatible --model qwen2.5:3b [--base-url http://localhost:11434/v1]
+ *     [--extra-body '{"chat_template_kwargs":{"enable_thinking":false}}'] [--served-by "SGLang 0.5.19, bf16, RTX 4090"]
  *
  * Reports go to evals/feedback/reports/<date>-<grader>-<provider/model>.{json,md}; pass --no-write to only
  * print the summary. Calls to a paid provider need --allow-spend. The run uses its own in-memory database,
@@ -18,7 +19,7 @@ import { createDb } from "../src/lib/db/client";
 import { loadFeedbackSet } from "../src/lib/eval/feedback-set";
 import { GRADERS, reportMarkdown, runFeedbackEval, type GraderName } from "../src/lib/eval/runner";
 import { AnthropicProvider } from "../src/lib/llm/anthropic";
-import { DEFAULT_ANTHROPIC_MODEL, estimateCostUsd } from "../src/lib/llm/index";
+import { DEFAULT_ANTHROPIC_MODEL, estimateCostUsd, parseExtraBody } from "../src/lib/llm/index";
 import { MockProvider } from "../src/lib/llm/mock";
 import { OpenAICompatibleProvider } from "../src/lib/llm/openai-compatible";
 import type { LlmProvider } from "../src/lib/llm/provider";
@@ -45,6 +46,7 @@ async function main() {
   const setPath = SETS[setName as keyof typeof SETS];
   const set = await loadFeedbackSet(setPath);
   let provider: LlmProvider | null = null;
+  let serving: { server: string | null; extraBody: Record<string, unknown> | null } | null = null;
   if (grader !== "offline") {
     if (providerName === "mock") provider = new MockProvider();
     else if (providerName === "anthropic") {
@@ -61,7 +63,10 @@ async function main() {
       if (!model) throw new Error("--model (or SMALL_MODEL_NAME) is required for --provider openai-compatible");
       const local = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(baseUrl + "/");
       if (!local && !flag("allow-spend")) throw new Error(`${baseUrl} is not local: add --allow-spend to proceed.`);
-      provider = new OpenAICompatibleProvider({ baseUrl, model, apiKey: process.env.SMALL_MODEL_API_KEY });
+      const extraBody = parseExtraBody(arg("extra-body") ?? process.env.SMALL_MODEL_EXTRA_BODY);
+      if (extraBody) console.log(`Extra request fields: ${JSON.stringify(extraBody)}`);
+      provider = new OpenAICompatibleProvider({ baseUrl, model, apiKey: process.env.SMALL_MODEL_API_KEY, extraBody });
+      serving = { server: arg("served-by") ?? null, extraBody: extraBody ?? null };
     } else throw new Error(`Unknown --provider ${providerName} (mock, anthropic, openai-compatible)`);
   }
 
@@ -75,7 +80,7 @@ async function main() {
   }
 
   const db = await createDb();
-  const report = await runFeedbackEval({ db, set, grader, provider, commit });
+  const report = await runFeedbackEval({ db, set, grader, provider, commit, serving });
   const md = reportMarkdown(report);
   console.log(md);
 

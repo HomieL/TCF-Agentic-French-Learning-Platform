@@ -48,6 +48,16 @@ export interface OpenAICompatibleOptions {
   timeoutMs?: number;
   /** Attempts per call; a reply that doesn't parse is sent back once with the schema errors. */
   maxAttempts?: number;
+  /**
+   * Output cap per call. A small model under constrained decoding can loop (e.g. whitespace inside the JSON) until
+   * the timeout; with a cap it stops as a truncated reply in seconds. Analyses average a few hundred tokens.
+   */
+  maxOutputTokens?: number;
+  /**
+   * Extra top-level fields for every request, for server-specific switches the OpenAI API lacks, e.g.
+   * { chat_template_kwargs: { enable_thinking: false } } to turn off Qwen3's thinking on SGLang or vLLM.
+   */
+  extraBody?: Record<string, unknown>;
   fetch?: typeof fetch;
 }
 
@@ -86,7 +96,7 @@ export class OpenAICompatibleProvider implements LlmProvider {
   readonly name = "openai-compatible" as const;
   readonly model: string;
   readonly analyzePromptVersion = PROMPT_VERSIONS.analyzeSmall;
-  private readonly opts: Required<Omit<OpenAICompatibleOptions, "apiKey">> & { apiKey?: string };
+  private readonly opts: Required<Omit<OpenAICompatibleOptions, "apiKey" | "extraBody">> & Pick<OpenAICompatibleOptions, "apiKey" | "extraBody">;
 
   constructor(opts: OpenAICompatibleOptions) {
     this.model = opts.model;
@@ -95,6 +105,7 @@ export class OpenAICompatibleProvider implements LlmProvider {
       baseUrl: opts.baseUrl.replace(/\/+$/, ""),
       timeoutMs: opts.timeoutMs ?? 60_000,
       maxAttempts: opts.maxAttempts ?? 2,
+      maxOutputTokens: opts.maxOutputTokens ?? 2048,
       fetch: opts.fetch ?? fetch,
     };
   }
@@ -104,9 +115,11 @@ export class OpenAICompatibleProvider implements LlmProvider {
       method: "POST",
       headers: { "content-type": "application/json", ...(this.opts.apiKey ? { authorization: `Bearer ${this.opts.apiKey}` } : {}) },
       body: JSON.stringify({
+        ...this.opts.extraBody,
         model: this.model,
         messages,
         temperature: 0,
+        max_tokens: this.opts.maxOutputTokens,
         response_format: { type: "json_schema", json_schema: { name: schemaName, schema: jsonSchemaOf(schema) } },
       }),
       signal: AbortSignal.timeout(this.opts.timeoutMs),
