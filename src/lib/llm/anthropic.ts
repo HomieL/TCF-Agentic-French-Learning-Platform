@@ -44,6 +44,10 @@ const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 const SUBMIT_TOOL = "submit_evaluation";
 
+/** Output limit of every Claude call, and the most tool-loop turns one analysis may take. The budget reserves against both. */
+export const MAX_OUTPUT_TOKENS = 16000;
+export const DEFAULT_MAX_ANALYSIS_TURNS = 6;
+
 /** JSON Schema for a strict tool: every object closed and every property required. */
 export function strictJsonSchema(schema: z.ZodType): BetaTool["input_schema"] {
   const json = z.toJSONSchema(schema) as Record<string, unknown>;
@@ -124,7 +128,7 @@ export class AnthropicProvider implements LlmProvider {
     this.model = opts.model ?? "claude-haiku-5-5";
     this.generateEffort = opts.generateEffort ?? "low";
     this.analyzeEffort = opts.analyzeEffort ?? "medium";
-    this.maxAnalysisTurns = opts.maxAnalysisTurns ?? 6;
+    this.maxAnalysisTurns = opts.maxAnalysisTurns ?? DEFAULT_MAX_ANALYSIS_TURNS;
   }
 
   /**
@@ -138,7 +142,7 @@ export class AnthropicProvider implements LlmProvider {
   async generateExercises(req: GenerateRequest): Promise<LlmCallResult<GenerationOutput>> {
     const msg = await this.client.beta.messages.parse({
       model: this.model,
-      max_tokens: 16000,
+      max_tokens: MAX_OUTPUT_TOKENS,
       ...this.fallbackParams(),
       thinking: { type: "adaptive" },
       output_config: { effort: this.generateEffort, format: betaZodOutputFormat(GenerationOutputSchema) },
@@ -159,7 +163,7 @@ export class AnthropicProvider implements LlmProvider {
     for (let turn = 0; turn < this.maxAnalysisTurns; turn++) {
       const msg = await this.client.beta.messages.create({
         model: this.model,
-        max_tokens: 16000,
+        max_tokens: MAX_OUTPUT_TOKENS,
         ...this.fallbackParams(),
         thinking: { type: "adaptive" },
         output_config: { effort: this.analyzeEffort },
@@ -212,7 +216,7 @@ export class AnthropicProvider implements LlmProvider {
   async assessWriting(req: WritingAssessmentRequest): Promise<LlmCallResult<RawWritingAssessment>> {
     const msg = await this.client.beta.messages.parse({
       model: this.model,
-      max_tokens: 16000,
+      max_tokens: MAX_OUTPUT_TOKENS,
       ...this.fallbackParams(),
       thinking: { type: "adaptive" },
       output_config: { effort: this.analyzeEffort, format: betaZodOutputFormat(RawWritingAssessmentSchema) },

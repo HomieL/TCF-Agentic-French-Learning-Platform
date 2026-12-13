@@ -49,6 +49,14 @@ npm run test:e2e    # browser tests (Playwright); first time: npx playwright ins
 npm run typecheck && npm run lint
 ```
 
+The budget's concurrency test also runs on a real Postgres, where many connections race for the same cap
+(PGlite has one connection, so its "parallel" requests are queued). It drops every table in the target database:
+
+```bash
+docker run --rm -d -p 55432:5432 -e POSTGRES_PASSWORD=test postgres:16
+PG_TEST_URL=postgres://postgres:test@localhost:55432/postgres npx vitest run tests/integration/budget-postgres.test.ts
+```
+
 ## Deploy (Vercel + Neon)
 
 1. Create a Neon Postgres database and copy its pooled connection string.
@@ -67,8 +75,11 @@ Activation and retention: `DATABASE_URL=... npm run metrics -- 28` (learners who
 `--json` for machine-readable output). Computed from the learner tables, so there is no tracking to install;
 definitions are in `src/lib/domain/product-metrics.ts`.
 
-Real model calls are capped per user and globally per day; past a cap, requests fall back to mock feedback
-instead of failing. Guest creation is rate-limited per IP.
+Real model calls are capped per user and globally per day. Each paid call first reserves its worst-case cost
+with a conditional `UPDATE` (spent + reserved + cost <= cap) and then settles to the real cost, so concurrent
+requests cannot pass a cap together (`src/lib/services/budget.ts`). Past a cap, requests fall back to the answer
+key instead of failing. A failed model call logs its error class, HTTP status and API error type (never prompt or
+learner text), so it shows up in the Vercel logs. Guest creation is rate-limited per IP.
 
 ## Status
 

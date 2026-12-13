@@ -9,7 +9,7 @@ Phase 1 (text-only MVP) implemented: onboarding, deterministic planner, adaptive
 writing; planner-v4 dropped the required reflection for an optional summary note, `lesson_sessions.note`), attempt pipeline state machine, Claude tool-calling analysis with validated proposals,
 error library with dedupe, Beta-Bernoulli mastery, FSRS reviews, progress + model telemetry.
 Public-launch groundwork: Better Auth (email, optional Google/GitHub, anonymous guests whose data moves to
-the account on sign-up), per-request users, daily spend caps on Claude calls, landing page, hosted Postgres
+the account on sign-up), per-request users, daily spend caps on Claude calls (reserve-then-settle, `services/budget.ts`), landing page, hosted Postgres
 via `DATABASE_URL` (Neon), Vercel build config.
 TCF writing practice: Layer 1 official rule store (`content/official-rules.ts`, seeded into `official_rules`;
 FEI exam structure + IRCC NCLC table, with source URL and verification date), tasks 1–3 with original prompts,
@@ -81,11 +81,21 @@ for the user to try manually.
 
 ## Resume alignment
 
-The resume describes this project with four bullets (stateful adaptive sessions; tool-calling orchestrator
-behind a state machine with JSON Schema validation; provenance-aware retrieval with deterministic exam-fact lookup;
-fixed LLM eval suite + observability tracking correction accuracy, unsupported claims, human agreement,
-p50/p95 latency, tokens, cost). Prioritize work that makes those bullets true. Never invent metrics —
-any number must come from real, reproducible measurements recorded in this repo.
+The resume describes this project as "TCF Agentic French Learning Platform" with five bullets. Prioritize work
+that makes them true, in the order of the roadmap issues named here:
+1. Production platform, beginner to B2: adaptive planner on per-concept Beta-Bernoulli mastery, error library, FSRS
+   (built; production AI grading must work, #4).
+2. Cost-tiered routing: offline grader (LCS alignment + 82,560-form lexicon, ~1 ms, no tokens) escalating only
+   judgment cases to an LLM (built, #46).
+3. LoRA-distilled small grader behind an OpenAI-compatible API, promoted per item type only after matching Claude Haiku
+   in the eval harness (recall, false-correction rate, p50/p95 latency, cost). Harness built (#13); not yet built:
+   Haiku baseline and per-type eval set (#51), OpenAI-compatible provider (#47), distillation (#52).
+4. LLM grading inside a deterministic state machine with three typed tools and verbatim-quote validation (built);
+   generation moved to a faster model, 94 s to 9 s (single measured calls, commit 6cb8bc7).
+5. Auth, quotas and a knowledge base on Postgres: transactional guest-to-account move (built), reserve-then-settle
+   spend accounting (#50), provenance-tracked knowledge base with deterministic retrieval (#43).
+
+Never invent metrics: any number must come from real, reproducible measurements recorded in this repo.
 
 ## Stack
 

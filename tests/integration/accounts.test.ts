@@ -6,7 +6,6 @@ import type { Db } from "@/lib/db/client";
 import { learnerProfiles, modelRuns } from "@/lib/db/schema";
 import { transferLearnerData } from "@/lib/services/accounts";
 import { submitExerciseAttempt } from "@/lib/services/attempts";
-import { checkBudget, startOfUtcDay } from "@/lib/services/budget";
 import { listErrors } from "@/lib/services/error-library";
 import { getProfile } from "@/lib/services/profile";
 import { listDueReviews } from "@/lib/services/reviews";
@@ -68,50 +67,6 @@ describe("transferLearnerData", () => {
   it("is a no-op for a guest who never onboarded", async () => {
     expect(await transferLearnerData(db, "guest", "account")).toBe("nothing_to_move");
     expect(await transferLearnerData(db, "same", "same")).toBe("nothing_to_move");
-  });
-});
-
-describe("checkBudget", () => {
-  const limits = { guestDailyUsd: 0.25, userDailyUsd: 1, globalDailyUsd: 2 };
-  const now = new Date("2026-09-24T15:00:00Z");
-
-  async function spend(userId: string, costUsd: number, opts: { provider?: string; at?: Date } = {}) {
-    await db.insert(modelRuns).values({
-      id: crypto.randomUUID(),
-      userId,
-      purpose: "analyze_response",
-      provider: opts.provider ?? "anthropic",
-      model: "claude-opus-5",
-      promptVersion: "test",
-      status: "ok",
-      latencyMs: 100,
-      costUsd,
-      createdAt: opts.at ?? now,
-    });
-  }
-
-  it("allows a user under every cap", async () => {
-    await spend("u1", 0.1);
-    const d = await checkBudget(db, { userId: "u1", isGuest: true, now, limits });
-    expect(d).toMatchObject({ allowed: true, userSpentUsd: 0.1, globalSpentUsd: 0.1 });
-  });
-
-  it("applies the lower cap to guests than to signed-in users", async () => {
-    await spend("u1", 0.3);
-    expect(await checkBudget(db, { userId: "u1", isGuest: true, now, limits })).toMatchObject({ allowed: false, reason: "user_limit" });
-    expect(await checkBudget(db, { userId: "u1", isGuest: false, now, limits })).toMatchObject({ allowed: true });
-  });
-
-  it("stops everyone once the global cap is reached", async () => {
-    await spend("a", 1);
-    await spend("b", 1);
-    expect(await checkBudget(db, { userId: "fresh", isGuest: false, now, limits })).toMatchObject({ allowed: false, reason: "global_limit" });
-  });
-
-  it("ignores mock runs and yesterday's spend", async () => {
-    await spend("u1", 5, { provider: "mock" });
-    await spend("u1", 5, { at: new Date(startOfUtcDay(now).getTime() - 1) });
-    expect(await checkBudget(db, { userId: "u1", isGuest: true, now, limits })).toMatchObject({ allowed: true, userSpentUsd: 0, globalSpentUsd: 0 });
   });
 });
 

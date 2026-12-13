@@ -64,6 +64,13 @@
       "when": 1796979379886,
       "tag": "0008_session_note",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797133546395,
+      "tag": "0009_ai_spend",
+      "breakpoints": true
     }
   ]
 }
