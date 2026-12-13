@@ -18,9 +18,12 @@ and uses an LLM only inside a deterministic flow that validates everything the m
   ([docs/grading.md](docs/grading.md)).
 - **Exact exam facts from records, not the model.** TCF structure and the IRCC NCLC table come from a provenance-tracked
   rule store with source URLs and verification dates.
-- **Measured, not claimed.** A fixed 57-case feedback eval set and runner (`npm run eval`) report correction accuracy,
-  unsupported claims, latency p50/p95, tokens and cost ([evals/feedback/](evals/feedback/)). The cases are author-labeled;
-  no teacher review yet.
+- **Small models first.** Any model behind an OpenAI-style API (a local Ollama, vLLM, Groq) can grade through the
+  same pipeline and validator, in one schema-constrained step. Synthetic data with labels known by construction
+  (`npm run synth`) gives a held-out eval set and training data for a small grader, with no learner text involved.
+- **Measured, not claimed.** Two eval sets (57 author-labeled cases; 328 rule-generated held-out cases) and a runner
+  (`npm run eval`) report correction accuracy, unsupported claims, latency p50/p95, tokens and cost, per item type
+  ([evals/feedback/](evals/feedback/)). No case is teacher-reviewed yet.
 
 Stack: Next.js 16, React 19, TypeScript, Postgres (Neon; PGlite locally) with Drizzle, Better Auth, Anthropic Claude
 (grading), Google Gemini (exercise generation only; learner text is never sent to it), Vitest and Playwright.
