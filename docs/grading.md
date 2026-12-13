@@ -284,8 +284,9 @@ Serving it so that the numbers mean something took three settings, each found by
   the cap. Without the flag 43 of 178 calls on the synthetic set failed (every truncated reply inspected in the
   request log ended in whitespace); with it, 1 of 178.
 - **Deterministic inference:** `--enable-deterministic-inference`. Without it SGLang does not promise the same
-  output for the same request, even at temperature 0, because requests are batched. With it, two runs of v1 gave
-  identical results on every case and identical token counts.
+  output for the same request, even at temperature 0, because requests are batched. With it, repeated runs of
+  both sets (the committed reports at `7672b47` and an earlier run of the same code) gave identical results on
+  every case and identical token counts.
 
 Other server flags used: `--attention-backend triton --sampling-backend pytorch` (the installed flashinfer did not
 match the CUDA headers), `--grammar-backend xgrammar`, `--random-seed 0`.
