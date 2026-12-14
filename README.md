@@ -21,7 +21,10 @@ and uses an LLM only inside a deterministic flow that validates everything the m
 - **Small models first.** Any model behind an OpenAI-style API (a local Ollama, vLLM, Groq) can grade through the
   same pipeline and validator, in one schema-constrained step. Synthetic data with labels known by construction
   (`npm run synth`) gives a held-out eval set and training data for a small grader, with no learner text involved.
-- **Measured, not claimed.** Two eval sets (57 author-labeled cases; 328 rule-generated held-out cases) and a runner
+  A LoRA fine-tune of Qwen3-1.7B on it raised error recall on the answers it grades from 63.6% to 88.5% on the
+  held-out synthetic set and from 48.6% to 60.0% on the hand-written set, at about half the latency; it is not
+  promoted, because short free writing is still unsolved ([docs/grading.md](docs/grading.md#lora-v2-the-same-recipe-on-synth-v2)).
+- **Measured, not claimed.** Three eval sets (57 author-labeled cases; 328 and 462 rule-generated held-out cases) and a runner
   (`npm run eval`) report correction accuracy, unsupported claims, latency p50/p95, tokens and cost, per item type
   ([evals/feedback/](evals/feedback/)). No case is teacher-reviewed yet.
 
@@ -97,4 +100,5 @@ spaced-repetition flashcards with native-speaker recordings, built from open dat
 ([docs/vocabulary.md](docs/vocabulary.md)). **Listening**: dictation and listen-and-choose items with the browser's voice.
 **Offline grading**: closed answers that miss the key are explained from a French lexicon when the error is provable,
 and only the rest go to the model. Speaking practice, a timed full-section mode and weekly reports are not built yet.
-No usage metrics have been measured; feedback quality has only been measured on the synthetic eval set above.
+No usage metrics have been measured; feedback quality has only been measured on the author-labeled and synthetic eval
+sets above, never against teachers.

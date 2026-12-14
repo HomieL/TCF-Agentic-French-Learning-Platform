@@ -36,15 +36,20 @@ runs the synthetic set below.
 Reports go to `reports/`, with every metric broken down by item type; see `docs/grading.md` for the graders and
 how to read a report.
 
-## The synthetic set
+## The synthetic sets
 
-`cases.synthetic.v1.json` (328 cases) is generated, not written: `npm run synth` changes one word of a curated
-item's answer key in a controlled way (tense, mood, person, auxiliary, agreement, preposition, pronoun, article,
-accent, homophone), so the error and its correction are known by construction, and turns a second accepted answer
-into a correct answer the key leaves out. Its labels are `rule_generated`: reports on it say so and never describe
-a number as agreement with teachers. It is the held-out 20% of items; the rest is training data for a small grader
-(`data/training/`, not committed). Don't edit it by hand: change the generator or the items and rerun
-`npm run synth` (a test fails when the file is out of date). See `docs/grading.md`, "Synthetic data".
+`cases.synthetic.v2.json` (462 cases, `--set synthetic2`) is generated, not written: `npm run synth` changes correct
+French in controlled ways (word forms: tense, mood, person, auxiliary, agreement, preposition, pronoun, article,
+accent, homophone; structure: verb construction, COD/COI pronoun, relative, partitive after negation, missing
+article, irregular comparative, adjective position), one or two changes per answer, builds short texts from lesson
+examples, and turns a second accepted answer into a correct answer the key leaves out. The errors and corrections
+are known by construction. Its labels are `rule_generated`: reports on it say so and never describe a number as
+agreement with teachers. It is the held-out 20% of items and lessons; the rest is training data for a small grader
+(`data/training/`, not committed), with every sentence close to a test sentence (of this set or of `cases.v1.json`)
+removed. Don't edit it by hand: change the generator or the content and rerun `npm run synth` (a test fails when
+the file is out of date), then `npx tsx scripts/grading/synth-audit.ts`. `synthetic-v2-spot-check.json` records a
+hand-read sample. `cases.synthetic.v1.json` (328 cases, `--set synthetic`) is the frozen first version (one word
+changed per answer), kept for comparison. See `docs/grading.md`, "Synthetic data".
 
 ## Metrics (all reported with their counts)
 

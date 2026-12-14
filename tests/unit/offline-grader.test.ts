@@ -133,6 +133,8 @@ describe("offline grader: what it does not claim", () => {
       ["Les lettres que j'ai écrit sont sur la table.", "Les lettres que j'ai écrites sont sur la table."],
       ["Ce sont des livres intéressant.", "Ce sont des livres intéressants."],
       ["Elle est parti à huit heures.", "Elle est partie à huit heures."],
+      // « je » has no gender but a number
+      ["Je suis allés au bureau.", "Je suis allé au bureau."],
     ]) {
       expect(one(response, key).confident, response).toBe(true);
     }
@@ -142,6 +144,9 @@ describe("offline grader: what it does not claim", () => {
       ["Quand je suis sortie du métro, il faisait froid.", "Quand je suis sorti du métro, il faisait froid."],
       ["Montréal est plus grand que Québec.", "Montréal est plus grande que Québec."],
       ["Ces souliers sont trop petits.", "Ces chaussures sont trop petites."],
+      // « je » ends the search: not judged against the « il » of another clause (found by the synthetic data audit).
+      ["Il neigeait quand je suis partie du bureau.", "Il neigeait quand je suis parti du bureau."],
+      ["Il m'a demandé si j'étais fatiguée.", "Il m'a demandé si j'étais fatigué."],
     ]) {
       expect(one(response, key).confident, response).toBe(false);
     }
