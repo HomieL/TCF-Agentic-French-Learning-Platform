@@ -1,7 +1,7 @@
 /**
  * Run the fixed feedback set and write a report (docs/grading.md, "Evaluation").
  *
- *   npm run eval -- --grader offline [--set synthetic]
+ *   npm run eval -- --grader offline [--set synthetic|synthetic2]
  *   npm run eval -- --grader routed --provider mock
  *   npm run eval -- --grader model --provider anthropic [--model claude-haiku-5-5] --allow-spend
  *   npm run eval -- --grader routed --provider openai-compatible --model qwen2.5:3b [--base-url http://localhost:11434/v1]
@@ -25,7 +25,7 @@ import { OpenAICompatibleProvider } from "../src/lib/llm/openai-compatible";
 import type { LlmProvider } from "../src/lib/llm/provider";
 
 const REPORT_DIR = "evals/feedback/reports";
-const SETS = { v1: "evals/feedback/cases.v1.json", synthetic: "evals/feedback/cases.synthetic.v1.json" } as const;
+const SETS = { v1: "evals/feedback/cases.v1.json", synthetic: "evals/feedback/cases.synthetic.v1.json", synthetic2: "evals/feedback/cases.synthetic.v2.json" } as const;
 /** Rough size of one analysis call, only for the estimate printed before a paid run. */
 const EST_TOKENS = { input: 3000, output: 600 };
 
@@ -40,7 +40,8 @@ async function main() {
   if (!GRADERS.includes(grader)) throw new Error(`--grader must be one of ${GRADERS.join(", ")}`);
   const providerName = arg("provider") ?? (grader === "offline" ? "none" : "anthropic");
 
-  // --set v1 (default): the author-labeled set; --set synthetic: the rule-generated held-out set (npm run synth).
+  // --set v1 (default): the author-labeled set; --set synthetic / synthetic2: the rule-generated held-out sets
+  // (synth-v1, frozen; synth-v2, rebuilt by npm run synth).
   const setName = arg("set") ?? "v1";
   if (!(setName in SETS)) throw new Error(`--set must be one of ${Object.keys(SETS).join(", ")}`);
   const setPath = SETS[setName as keyof typeof SETS];

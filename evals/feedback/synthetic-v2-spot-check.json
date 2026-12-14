@@ -1,0 +1,771 @@
+{
+ "description": "Hand-read sample of the synthetic grading data (synth-v2): 6 cases per error class, 12 two-error answers and 12 short texts, drawn by a fixed hash of the case id from the training file and the eval set. Each was read with its prompt, answer key and labels.",
+ "reviewer": "Claude (the assistant that wrote the generator), not a teacher and not independent",
+ "date": "2026-12-13",
+ "drawnBy": "npx tsx scripts/grading/synth-audit.ts --spot (per class, lowest FNV hash of \"spot:\" + id)",
+ "question": "Is every labelled span a real error in context, is its correction right, and is a case labelled correct really correct?",
+ "result": {
+  "read": 126,
+  "labelsRight": 126,
+  "explanationOrClassWrong": 0
+ },
+ "earlierPass": "The first read of this sample (before the last fixes) found 3 cases whose label was right but whose explanation, class or form was off: an aux swap on a state passive (« le bureau est fermé » → « a fermé »), a tense change that also changed person (« parlais » for « parlait »), and an article swap on the « des » of « de + les ». All three rules were fixed; the redrawn sample has none.",
+ "cases": [
+  {
+   "id": "syn-ex-a1-imperatif-6-mood",
+   "split": "eval",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-meteo-2-mood",
+   "split": "train",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-ou-est-2-mood",
+   "split": "train",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-avoir-p6-mood",
+   "split": "train",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b1-opinion-3-mood",
+   "split": "train",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-possessifs-2-mood",
+   "split": "train",
+   "cls": "mood",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-imparfait-vs-pc-6-person",
+   "split": "train",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pc-auxiliary-p6-person",
+   "split": "train",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-imparfait-vs-pc-5-person",
+   "split": "train",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-aller-venir-7-person",
+   "split": "train",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a2-negation-plus-p8-person",
+   "split": "train",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-si-clauses-4-person",
+   "split": "eval",
+   "cls": "person",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b1-gerondif-p8-auxiliary",
+   "split": "train",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-connecteurs-logiques-4-auxiliary",
+   "split": "eval",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a2-negation-plus-5-auxiliary",
+   "split": "train",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pronoms-cod-coi-p6-auxiliary",
+   "split": "train",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-passif-4-auxiliary",
+   "split": "train",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-pp-agreement-1-auxiliary",
+   "split": "eval",
+   "cls": "auxiliary",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a2-marqueurs-temps-p8-homophone",
+   "split": "train",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-nombres-p6-homophone",
+   "split": "train",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-pp-agreement-2-homophone",
+   "split": "eval",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-pronominaux-p7-homophone",
+   "split": "eval",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-negation-p6-homophone",
+   "split": "train",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-imparfait-vs-pc-1-homophone",
+   "split": "train",
+   "cls": "homophone",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-relatifs-composes-3-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b1-plus-que-parfait-p6-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pp3-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-orthographe-accents-4-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-doubles-pronoms-p8-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-conditionnel-passe-p6-agreement",
+   "split": "train",
+   "cls": "agreement",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a2-marqueurs-temps-3-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-prepositions-lieux-5-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pc-auxiliary-p8-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-imparfait-vs-pc-2-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-reading-detail-1-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b1-opinion-1-preposition",
+   "split": "train",
+   "cls": "preposition",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b1-plus-que-parfait-5-multi",
+   "split": "eval",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-11145658-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-conditionnel-passe-p6-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pc3-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-negation-4-multi",
+   "split": "eval",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pp-agreement-p6-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-adjectifs-p6-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-avoir-4-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-aller-venir-p7-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-11561387-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-950708-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-passe-compose-6-multi",
+   "split": "train",
+   "cls": "multi",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b1-discours-rapporte-p8-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-mise-en-relief-p8-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-articles-partitifs-p8-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-salutations-p6-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pronoms-cod-coi-p6-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b1-plus-que-parfait-p1-paraphrase",
+   "split": "train",
+   "cls": "paraphrase",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a2-negation-plus-2-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-orthographe-accents-5-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pc-auxiliary-p8-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-etre-1-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-subjonctif-conjonctions-p7-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-futur-simple-7-accent",
+   "split": "train",
+   "cls": "accent",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-gouts-4-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-articles-partitifs-p8-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-passif-1-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-meteo-5-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a2-sante-4-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-pronoms-relatifs-3-tense",
+   "split": "train",
+   "cls": "tense",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-subjonctif-conjonctions-4-pronoun",
+   "split": "train",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-4693467-pronoun",
+   "split": "train",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a2-marqueurs-temps-p2-pronoun",
+   "split": "eval",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-1978557-pronoun",
+   "split": "train",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ye3-pronoun",
+   "split": "train",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-articles-partitifs-p6-pronoun",
+   "split": "eval",
+   "cls": "pronoun",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-articles-partitifs-4-article",
+   "split": "train",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pp2-article",
+   "split": "eval",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-relatifs-composes-5-article",
+   "split": "train",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b1-discours-rapporte-4-article",
+   "split": "train",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-nominalisation-6-article",
+   "split": "train",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ye3-article",
+   "split": "train",
+   "cls": "article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pronoms-relatifs-p7-relative",
+   "split": "train",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-7089134-relative",
+   "split": "train",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pronoms-relatifs-p3-relative",
+   "split": "eval",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-pronoms-relatifs-1-relative",
+   "split": "train",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-2383923-relative",
+   "split": "train",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-pr3-relative",
+   "split": "train",
+   "cls": "relative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-b2-subjonctif-conjonctions-5-missing-article",
+   "split": "train",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-imparfait-vs-pc-5-missing-article",
+   "split": "train",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-subjonctif-present-p8-missing-article",
+   "split": "train",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-verbes-er-5-missing-article",
+   "split": "train",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-b2-mise-en-relief-p7-missing-article",
+   "split": "train",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-connecteurs-logiques-3-missing-article",
+   "split": "eval",
+   "cls": "missing_article",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-futur-simple-3-comparative",
+   "split": "train",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-13457648-comparative",
+   "split": "eval",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-8984279-comparative",
+   "split": "train",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-6134166-comparative",
+   "split": "train",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-comparatifs-p7-comparative",
+   "split": "train",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-6822-comparative",
+   "split": "train",
+   "cls": "comparative",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-5013821-word-order",
+   "split": "train",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-6820825-word-order",
+   "split": "train",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-10153991-word-order",
+   "split": "train",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-5335040-word-order",
+   "split": "eval",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-adjectifs-5-word-order-2",
+   "split": "eval",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-10810214-word-order",
+   "split": "train",
+   "cls": "word_order",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a2-connecteurs-simples-7-partitive",
+   "split": "train",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-2433679-partitive",
+   "split": "train",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-negation-3-partitive",
+   "split": "eval",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-negation-p6-partitive",
+   "split": "train",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-ex-a1-negation-4-partitive",
+   "split": "eval",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-a1-negation-p8-partitive",
+   "split": "train",
+   "cls": "partitive",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-12958340-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-540177-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-2398875-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-2343639-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-8709094-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-tatoeba-132000-construction",
+   "split": "train",
+   "cls": "construction",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-orthographe-accents-1",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-orthographe-accents-3",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-a1-negation-2",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-orthographe-accents-2",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-a1-negation-3",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-si-clauses-3",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-a1-negation-1",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-si-clauses-2",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-b2-relatifs-composes-1",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-a1-passe-compose-1",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-si-clauses-1",
+   "split": "eval",
+   "cls": "writing",
+   "verdict": "ok"
+  },
+  {
+   "id": "syn-writing-a1-passe-compose-2",
+   "split": "train",
+   "cls": "writing",
+   "verdict": "ok"
+  }
+ ]
+}

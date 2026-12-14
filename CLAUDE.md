@@ -31,17 +31,23 @@ tables (`domain/product-metrics.ts` holds the definitions); no event tracking or
 Fixed feedback eval set: `evals/feedback/cases.v1.json` (57 synthetic cases: 46 sentences, 3 short writing, 3 TCF tasks, 5 adversarial; all `author_labeled`; format/checks in
 `lib/eval/feedback-set.ts`, metrics in `lib/eval/scoring.ts`; translation cases carry answer keys written blind from the prompt). Runner: `npm run eval -- --grader offline|model|routed`
 (`lib/eval/runner.ts`; reports committed in `evals/feedback/reports/`; paid providers need `--allow-spend`). Never claim teacher agreement until cases are `teacher_reviewed`.
-Synthetic grading data (`npm run synth`, `lib/grading/synthetic.ts`): one controlled change to a curated item's key gives a wrong answer with
-a known label (tense, mood, person, auxiliary, agreement, preposition, pronoun, article, accent, homophone), plus correct answers the key leaves
-out; items split 20/80 by hash: `evals/feedback/cases.synthetic.v1.json` (328, `rule_generated`, run with `--set synthetic`) and
-`data/training/grading-synth.v1.jsonl` (1,207 chat examples, not committed). Eval reports break every metric down by item type.
+Synthetic grading data (`npm run synth`, `lib/grading/synthetic.ts` + `structural.ts`, synth-v2): controlled changes to correct French give
+wrong answers with known labels: word forms (tense, mood, person, auxiliary, agreement, preposition, pronoun, article, accent, homophone) and
+structure (verb construction, COD/COI, relative, partitive after negation, missing article, irregular comparative, adjective position), one or
+two per answer, plus short texts from lesson examples and correct answers the key leaves out. Sources: bank items, lesson examples, and
+reviewed Tatoeba sentences (structure only). A rule fires only where the change is certainly wrong. Split by item/lesson; no training example
+is close to any test sentence (synthetic eval or hand set); classes capped. `evals/feedback/cases.synthetic.v2.json` (462, `--set synthetic2`;
+v1's 328 kept as `--set synthetic`) and `data/training/grading-synth.v2.jsonl` (3,231, not committed). Check with
+`npx tsx scripts/grading/synth-audit.ts` (schema/validator, duplicates, offline-grader cross-check) and the hand-read
+`evals/feedback/synthetic-v2-spot-check.json`. Eval reports break every metric down by item type.
 Small models: `llm/openai-compatible.ts` grades through any OpenAI-style API (Ollama, llama.cpp, vLLM, Groq) in one JSON-schema step with the
 tools prefetched, through the same validator; `LLM_PROVIDER=openai-compatible` locally; on Vercel only with `SMALL_MODEL_IN_PRODUCTION=1`, set
 after /privacy names the host. Goal: grade with the smallest model that matches, per item type; don't default to Claude.
 First local run: Qwen3-1.7B on SGLang (thinking off via `--extra-body`, `--constrained-json-disable-any-whitespace`,
 deterministic inference), both sets, reports in `evals/feedback/reports/` and numbers in `docs/grading.md`; not promoted.
 LoRA v1 (`scripts/grading/train_lora.py`, Qwen3-1.7B, 3 epochs on the synthetic train split, weights not committed):
-better on every synthetic metric, but on v1 it calls six wrong answers correct, mostly error kinds the generator never makes; not promoted.
+better on every synthetic metric, but on v1 it calls six wrong answers correct, mostly error kinds the generator never makes; not promoted. (Its training data had four
+items close to v1 hand cases; synth-v2 removes such overlap.) LoRA v2 on synth-v2: not yet trained.
 Grading (`docs/grading.md`, milestone Grading): closed text items that miss the key go first to the offline analyzer (`lib/grading/`: word alignment +
 a Lexique 3.83 form table in `content/morph/`, CC BY-SA), which explains provable form errors (auxiliary, person, agreement, determiners, elision,
 negation, accents, misspellings, homophones via Lexique pronunciations, hyphens) with no model call; anything else is "unsure" and goes to the model.

@@ -567,7 +567,21 @@ const PRONOUN_GN: Record<string, GN> = {
   elle: { gender: "f", number: "s" },
   ils: { gender: "m", number: "p" },
   elles: { gender: "f", number: "p" },
+  // The person speaking or spoken to: number known, gender not (« je suis partie » is right for a woman). They
+  // end the search, so « Il neigeait quand je suis partie » is not judged against « il ».
+  je: { gender: "", number: "s" },
+  j: { gender: "", number: "s" },
+  tu: { gender: "", number: "s" },
+  me: { gender: "", number: "s" },
+  m: { gender: "", number: "s" },
+  te: { gender: "", number: "s" },
+  t: { gender: "", number: "s" },
+  nous: { gender: "", number: "p" },
+  // « vous » is also the polite singular, « on » either number.
+  vous: { gender: "", number: "" },
+  on: { gender: "", number: "" },
 };
+const SUBJECT_PRONOUNS = new Set(["je", "j", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles"]);
 
 /** What an agreeing form (adjective, participle, noun) marks: from its adjective reading or participle features. */
 function marks(form: string): GN[] {
@@ -596,8 +610,12 @@ function agreementProvable(response: string, e: OfflineEdit): boolean {
   if (learner.length === 0 || key.length === 0) return false;
   const at = response.toLowerCase().indexOf(e.original.toLowerCase());
   const before = (at < 0 ? response : response.slice(0, at)).match(/[\p{L}\p{M}]+/gu) ?? [];
+  // After « avoir » a participle agrees with an object placed before it (« les lettres que j'ai écrites »), never
+  // with the subject, so subject pronouns are not what it agrees with.
+  const afterAvoir = before.length > 0 && analyses(before[before.length - 1].toLowerCase()).some((a) => a.pos === "AUX" && a.lemma === "avoir");
   for (const w of before.reverse().slice(0, 8)) {
     const word = w.toLowerCase();
+    if (afterAvoir && SUBJECT_PRONOUNS.has(word)) continue;
     const readings = analyses(word);
     // Function words with a rare noun reading (« est », the east; « plus ») are not what a word agrees with.
     const functionWord = readings.some((a) => a.pos === "AUX" || a.pos === "ADV" || a.pos === "PRE" || a.pos === "CON" || a.pos.startsWith("PRO") || a.pos.startsWith("ART"));
