@@ -165,6 +165,9 @@ test.describe.serial("learning loop in the browser", () => {
     const rows = page.getByTestId("error-row");
     await expect(rows).toHaveCount(2);
     await expect(page.getByText("je suis travaillé", { exact: true })).toBeVisible();
+    // The knowledge base adds other sentences that show the same rule.
+    const auxRow = rows.filter({ hasText: "je suis travaillé" });
+    await expect(auxRow.getByTestId("rule-examples").locator("li").first()).toBeVisible();
     await page.getByRole("link", { name: "Mastered" }).click();
     await expect(page.getByText("No errors here yet.")).toBeVisible();
   });

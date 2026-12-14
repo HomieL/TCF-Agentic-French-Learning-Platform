@@ -17,6 +17,7 @@
     "errors": "tsx scripts/errors.ts",
     "feedback": "tsx scripts/feedback.ts",
     "metrics": "tsx scripts/metrics.ts",
+    "kb": "tsx scripts/kb.ts",
     "eval": "tsx scripts/eval.ts",
     "synth": "tsx scripts/grading/synth.ts"
   },

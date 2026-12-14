@@ -65,6 +65,12 @@ Lexique, WikDict, Tatoeba examples and Lingua Libre native recordings, corrected
 (per-lemma; reviewed examples frozen); three data files in `content/vocab/`, one per licence. Learner cards in `vocab_cards`
 (FSRS, learner data), lesson words carded when a lesson is taught, core words opened level by level (`domain/vocab.ts`), `/words`.
 Listening: `listen_choice` and `dictation` items derived from lesson examples, graded deterministically, browser voice only.
+Knowledge base (`docs/knowledge-base.md`, #43): Layer 2 as records in Postgres (`kb_sources`, `kb_items`, `kb_links`, `kb_builds`), built
+deterministically from the content files by `content/kb/` (12,239 records: concepts, lessons, words, examples, exercises, error types;
+10,008 typed links) with source, licence, layer, review status and version on each; integrity checks (`content/kb/integrity.ts`) gate the
+seed, which replaces the base in one transaction only when the build hash changes. The DB enforces layer = source's layer (composite FK)
+and synthetic ⇒ unreviewed (CHECK). Lookup in `services/knowledge-base.ts` (by concept, head word, kind/level/tag; fixed order, no
+embeddings); `npm run kb -- check|concept|word|find|sources`. Used by the error library (rule examples + lesson link); grading tools unchanged.
 UI (`docs/ux.md`): focus-mode sessions (lesson as short cards, one question at a time, Continue/Enter, lesson notes drawer,
 summary), app shell with a sidebar (bottom bar on phones), Today = plan card + primary button with a side rail, session side panel (outline + notes); lesson prose marks French `{…}`, wrong forms `{!…}` and rule titles `# Title` (`content/rich-text.ts`), rendered as rule cards (lead line + `- ` bullets) with playable French and glossary grids; practice items name their `rule` and a few are `check: true` (optional collapsible quick check on that rule card), the rest form a final quiz, 3-step onboarding, keyboard flashcards with
 interval previews, Practice hub; tokens in `globals.css`, Lexend + Source Sans 3 via next/font.
@@ -113,7 +119,7 @@ that makes them true, in the order of the roadmap issues named here:
 4. LLM grading inside a deterministic state machine with three typed tools and verbatim-quote validation (built);
    generation moved to a faster model, 94 s to 9 s (single measured calls, commit 6cb8bc7).
 5. Auth, quotas and a knowledge base on Postgres: transactional guest-to-account move (built), reserve-then-settle
-   spend accounting (#50), provenance-tracked knowledge base with deterministic retrieval (#43).
+   spend accounting (#50, built), provenance-tracked knowledge base with deterministic retrieval (#43, built: `docs/knowledge-base.md`).
 
 Never invent metrics: any number must come from real, reproducible measurements recorded in this repo.
 
