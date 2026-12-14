@@ -106,9 +106,10 @@ that makes them true, in the order of the roadmap issues named here:
    (built; production AI grading must work, #4).
 2. Cost-tiered routing: offline grader (LCS alignment + 82,560-form lexicon, ~1 ms, no tokens) escalating only
    judgment cases to an LLM (built, #46).
-3. LoRA-distilled small grader behind an OpenAI-compatible API, promoted per item type only after matching Claude Haiku
-   in the eval harness (recall, false-correction rate, p50/p95 latency, cost). Harness built (#13); not yet built:
-   Haiku baseline and per-type eval set (#51), OpenAI-compatible provider (#47), distillation (#52).
+3. Synthetic data pipeline (16 rule-verified error classes, 3.1K examples) and a LoRA fine-tuned Qwen3-1.7B served on
+   SGLang (schema-constrained, deterministic) behind an OpenAI-compatible API; on held-out escalated answers recall
+   63.6% → 88.5%, false corrections 13.6% → 7.8%, p50 latency 3.5 s → 1.9 s (built, `docs/grading.md` LoRA v2; resume
+   bullet rewritten 2026-12-13 to match). Not yet: Haiku baseline (#51), per-type promotion (#52), short writing.
 4. LLM grading inside a deterministic state machine with three typed tools and verbatim-quote validation (built);
    generation moved to a faster model, 94 s to 9 s (single measured calls, commit 6cb8bc7).
 5. Auth, quotas and a knowledge base on Postgres: transactional guest-to-account move (built), reserve-then-settle
