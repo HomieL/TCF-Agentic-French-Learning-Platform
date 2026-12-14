@@ -208,7 +208,7 @@ const HINTS: Record<ErrorClass, string> = {
 };
 
 /** The knowledge point an error class belongs to, whatever item it appears in. */
-const CLASS_CONCEPT: Partial<Record<ErrorClass, string>> = {
+export const CLASS_CONCEPT: Partial<Record<ErrorClass, string>> = {
   auxiliary: "pc_auxiliary",
   mood: "subjonctif_present",
   relative: "pronoms_relatifs",
@@ -509,7 +509,7 @@ const VERB_CONCEPTS = new Set([
   "a1_futur_proche", "a1_passe_compose", "a1_imperatif", "a2_imparfait", "a2_conseils", "b1_plus_que_parfait", "b1_gerondif",
   "b1_discours_rapporte", "b2_subjonctif_conjonctions", "b2_conditionnel_passe", "b2_passif",
 ]);
-const CLASS_ITEM_CONCEPTS: Partial<Record<ErrorClass, ReadonlySet<string>>> = {
+export const CLASS_ITEM_CONCEPTS: Partial<Record<ErrorClass, ReadonlySet<string>>> = {
   tense: VERB_CONCEPTS,
   person: VERB_CONCEPTS,
   preposition: new Set(["prepositions_lieux", "a1_aller_venir", "a1_ou_est"]),

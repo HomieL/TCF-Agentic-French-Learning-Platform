@@ -1,6 +1,8 @@
 import {
   bigint,
   boolean,
+  check,
+  foreignKey,
   doublePrecision,
   integer,
   jsonb,
@@ -11,6 +13,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import type { SkillConfidence, SessionPlan } from "@/lib/domain/types";
 import type { ExerciseContent } from "@/lib/domain/exercise";
@@ -50,6 +53,82 @@ export const knowledgePoints = pgTable("knowledge_points", {
   sourceType: text("source_type").notNull().default("curated"),
   provenance: text("provenance").notNull(),
   version: integer("version").notNull().default(1),
+});
+
+/*
+ * Layer 2: the language knowledge base (src/lib/content/kb). Derived from the content files on every deploy and
+ * replaced whole when its build hash changes; never written by the app or the model. See docs/knowledge-base.md.
+ */
+
+/** Where knowledge comes from: licence, layer and version, once per source. */
+export const kbSources = pgTable(
+  "kb_sources",
+  {
+    key: text("key").primaryKey(),
+    title: text("title").notNull(),
+    origin: text("origin").notNull(),
+    licence: text("licence").notNull(),
+    /** curated | synthetic: synthetic content never becomes curated by being stored here. */
+    layer: text("layer").notNull(),
+    version: integer("version").notNull(),
+    description: text("description").notNull(),
+  },
+  (t) => [uniqueIndex("kb_sources_key_layer_idx").on(t.key, t.layer), check("kb_sources_layer_check", sql`${t.layer} in ('curated', 'synthetic')`)],
+);
+
+/** One record per concept, lesson, word, example sentence, exercise or error type. */
+export const kbItems = pgTable(
+  "kb_items",
+  {
+    /** "<kind>:<key>", e.g. concept:pc_auxiliary, word:c:mois:noun, example:tatoeba:8286. */
+    id: text("id").primaryKey(),
+    kind: text("kind").notNull(),
+    key: text("key").notNull(),
+    level: text("level"),
+    label: text("label").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
+    tags: jsonb("tags").$type<string[]>().notNull(),
+    sourceKey: text("source_key").notNull(),
+    extraSources: jsonb("extra_sources").$type<string[]>().notNull(),
+    layer: text("layer").notNull(),
+    /** author | automated_review | unreviewed | teacher_reviewed */
+    reviewStatus: text("review_status").notNull(),
+    version: integer("version").notNull(),
+    contentHash: text("content_hash").notNull(),
+  },
+  (t) => [
+    // An item's layer is its source's layer: the database refuses curated items from a synthetic source.
+    foreignKey({ name: "kb_items_source_layer_fk", columns: [t.sourceKey, t.layer], foreignColumns: [kbSources.key, kbSources.layer] }),
+    check("kb_items_review_status_check", sql`${t.reviewStatus} in ('author', 'automated_review', 'unreviewed', 'teacher_reviewed')`),
+    check("kb_items_synthetic_unreviewed_check", sql`${t.layer} <> 'synthetic' or ${t.reviewStatus} = 'unreviewed'`),
+    index("kb_items_kind_key_idx").on(t.kind, t.key),
+    index("kb_items_kind_level_idx").on(t.kind, t.level),
+    index("kb_items_tags_idx").using("gin", t.tags),
+    index("kb_items_word_lemma_idx").on(sql`(${t.data}->>'lemma')`),
+  ],
+);
+
+/** Typed links between records ("lesson teaches concept", "example illustrates concept"…). */
+export const kbLinks = pgTable(
+  "kb_links",
+  {
+    fromId: text("from_id")
+      .notNull()
+      .references(() => kbItems.id, { onDelete: "cascade" }),
+    rel: text("rel").notNull(),
+    toId: text("to_id")
+      .notNull()
+      .references(() => kbItems.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.fromId, t.rel, t.toId] }), index("kb_links_to_idx").on(t.toId, t.rel)],
+);
+
+/** The stored build: the seed rewrites the base only when the content's hash differs from the last one. */
+export const kbBuilds = pgTable("kb_builds", {
+  hash: text("hash").primaryKey(),
+  schemaVersion: integer("schema_version").notNull(),
+  counts: jsonb("counts").$type<Record<string, number>>().notNull(),
+  builtAt: ts("built_at").notNull().defaultNow(),
 });
 
 /** Learner data: where each learner is on the learning path (content in src/lib/content/curriculum). */

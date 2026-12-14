@@ -21,14 +21,15 @@ const MIGRATIONS = path.join(process.cwd(), "drizzle");
 
 /**
  * Create an embedded PGlite database. `dataDir` undefined → in-memory (tests). Migrations and
- * reference data are applied on open, so a fresh local checkout needs no setup.
+ * reference data are applied on open, so a fresh local checkout needs no setup. In-memory databases
+ * skip the knowledge base unless asked (it is ~12K records; most tests never read it).
  */
-export async function createDb(dataDir?: string): Promise<Db> {
+export async function createDb(dataDir?: string, opts: { knowledgeBase?: boolean } = {}): Promise<Db> {
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const client = dataDir ? new PGlite(dataDir) : new PGlite();
   const db = drizzlePglite({ client, schema });
   await migratePglite(db, { migrationsFolder: MIGRATIONS });
-  await seedReferenceData(db);
+  await seedReferenceData(db as unknown as Db, { knowledgeBase: opts.knowledgeBase ?? Boolean(dataDir) });
   return db as unknown as Db;
 }
 

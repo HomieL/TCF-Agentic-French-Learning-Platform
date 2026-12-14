@@ -98,6 +98,9 @@ taught one at a time inside the daily sessions and gated on mastery; onboarding 
 some French. The lessons are author-written and not yet teacher-reviewed. **Words**: 3,956 core words A1–B2 (93.9% coverage of held-out public-service texts at B2) as
 spaced-repetition flashcards with native-speaker recordings, built from open datasets and reviewed
 ([docs/vocabulary.md](docs/vocabulary.md)). **Listening**: dictation and listen-and-choose items with the browser's voice.
+**Knowledge base**: lessons, words, example sentences, exercises, knowledge points and error types as one set of linked
+Postgres records, each with its source, licence and review status, checked for integrity on every deploy and looked up
+with plain SQL ([docs/knowledge-base.md](docs/knowledge-base.md)).
 **Offline grading**: closed answers that miss the key are explained from a French lexicon when the error is provable,
 and only the rest go to the model. Speaking practice, a timed full-section mode and weekly reports are not built yet.
 No usage metrics have been measured; feedback quality has only been measured on the author-labeled and synthetic eval
