@@ -1,6 +1,6 @@
 # Feedback eval: offline (answer key + French dictionary, no model)
 
-Set tcf-feedback-synthetic v2, 462 cases, run 2026-12-14T00:41:03.601Z at ba67ba1 with uncommitted changes.
+Set tcf-feedback-synthetic v2, 462 cases, run 2026-12-14T00:43:25.216Z at fe71125.
 
 **Labels: 0 of 462 cases are teacher-reviewed.** Every label is rule-generated (a known change to a correct answer, lib/grading/synthetic.ts), so these numbers measure agreement with the generator, not with teachers.
 
