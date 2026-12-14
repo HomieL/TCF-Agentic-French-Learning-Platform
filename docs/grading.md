@@ -439,6 +439,62 @@ Reading it:
   close to imp-pc-01, subj-03 and rel-03), with other errors put in. It did not make LoRA v1 look better (it still
   missed art-01), but the v1 numbers above are not a clean held-out result. v2 removes such examples.
 
+### LoRA v2: the same recipe on synth-v2
+
+Same script and settings as LoRA v1 (rank 16, 3 epochs, lr 2e-4, seed 0), on `grading-synth.v2.jsonl`: 3,097
+examples for training and 134 for validation loss (50 items held out by hash). 1,620 s on the RTX 4090.
+Validation loss 0.026, 0.016, 0.017 after each epoch. Training record:
+[`2026-12-14-train-qwen3-1.7b-grader-lora-v2.json`](../evals/feedback/reports/2026-12-14-train-qwen3-1.7b-grader-lora-v2.json).
+Eval reports (same server settings, commit `edf3684`): `2026-12-14-routed-qwen3-1.7b-grader-lora-v2`,
+`2026-12-14-synthetic-routed-…-lora-v2`, `2026-12-14-synthetic2-routed-…-lora-v2`, and for comparison on synthetic
+v2 the base model and LoRA v1 (`2026-12-14-synthetic2-routed-qwen3-1.7b{,-grader-lora-v1}`), all in
+[`evals/feedback/reports/`](../evals/feedback/reports/).
+
+Separation, checked before reading the results: no v2 eval item is in either training set, and no v1 synthetic
+eval item is in v2's. The sentences the sets share are the rule examples the app puts into every prompt
+(« Il faut que tu fasses tes devoirs » is the subjunctive rule's example, present at grading time too) and
+one-word fill-in answers; outside those, one fill-in answer (« par conséquent ») of v2's eval set is in LoRA
+v1's training data, and none of the v1 hand set is in v2's.
+
+Model-graded answers only (a failed call counts against the model), base → LoRA v1 → LoRA v2:
+
+| | v1 hand set (33 answers) | Synthetic v2 (309 answers) |
+| --- | --- | --- |
+| Error recall | 48.6% (17/35) → 42.9% (15/35) → **60.0% (21/35)** | 63.6% (203/319) → 59.5% (191/321) → **88.5% (284/321)** |
+| Correct fix when found | 76.5% (13/17) → 100% (15/15) → 81.0% (17/21) | 79.8% (162/203) → 86.9% (166/191) → **96.1% (273/284)** |
+| False corrections | 19.0% (4/21) → **6.3% (1/16)** → 16.0% (4/25) | 13.6% (32/235) → 9.5% (20/211) → **7.8% (24/308)** |
+| Correct paraphrases marked wrong | 2 of 3 → 1 of 3 → 1 of 3 | 56.7% (17/30) → 30.0% (9/30) → **26.7% (8/30)** |
+| Verdict agreement | 75.8% (25/33) → 54.5% (18/33) → **75.8% (25/33)** | 83.2% (257/309) → 86.7% (268/309) → **93.9% (290/309)** |
+| Claims dropped by the validator | 18.5% (5/27) → 19.0% (4/21) → **10.3% (3/29)** | 19.0% (55/290) → 18.8% (49/260) → **4.6% (15/323)** |
+| Failed calls | 0 → 0 → 0 | 2 → 0 → 0 |
+| Model call p50 / p95 | 3.6 / 6.8 s → 1.7 / 1.9 s → 1.8 / 4.2 s | 3.5 / 5.2 s → 1.7 / 2.0 s → 1.9 / 3.1 s |
+
+On synthetic v1 (177 model answers) LoRA v2 is level with v1: recall 95.9% (141/147, v1 98.0%), false
+corrections 7.2% (11/152, v1 5.2%), verdict agreement 93.2% (v1 93.8%).
+
+By kind of answer, model-graded only:
+- **v1 translations (25 answers)**: recall 16/25 → 15/25 → 21/25, false corrections 0 → 0 → 1 (voc-01,
+  « pour » → « de »), verdict agreement 21 → 16 → 22. Of the six wrong translations LoRA v1 called correct, v2
+  catches the subjunctive, the relative (« la ville que je suis née »), the missing articles and « plus bon »; it
+  still misses « je l'ai téléphoné » and « pas de la viande ». It newly misses si-02 and adv-01.
+- **Synthetic v2, structural classes** (base → v1 → v2, errors found): verb construction 19 → 20 → 25 of 25,
+  missing article 19 → 9 → 24 of 25, word order 13 → 7 → 16 of 19, relative 3 → 5 → 7 of 7, pronoun 16 → 14 → 18
+  of 18, partitive 3 → 0 → 3 of 4. Two-error answers: 35 → 36 → 73 of 76 errors.
+- **Short writing is still not solved.** v1 hand set: 0 of 10 errors found, 3 false corrections. Synthetic v2
+  texts, which come from the same generator as 123 training texts: 18 → 12 → 24 of 51 errors, with 13 → 11 → 16
+  false corrections (« payée » → « pagée », « renouveliez » → « rénoviez », « en retard » → « dans le retard »).
+  The missed errors are real (read: « jardin petit », « le lettre », « sont arrivée »).
+
+Reading it:
+- Structural errors and two-error answers were what v1 lacked; with them in the training data the model finds
+  them, on held-out items and on hand-written translations. This is the clearest effect of synth-v2.
+- It is less careful than LoRA v1 on the hand set: false corrections 4 of 25 against 1 of 16, three of them in
+  short writing. On synthetic v2 its false-correction rate is the lowest of the three.
+- Not promoted for any item type. Translation is the candidate: on the hand set the routed grader (offline first)
+  now has 88.9% recall (32/36) with 3.0% false corrections (1/33) on translations (report's per-type table), but 25
+  hand-written translations are too few to promote on, and there is still no reference run (Claude Haiku) to
+  match. Short writing needs more than this recipe: longer texts, a larger model, or the rule checker in item 6.
+
 ### Options checked
 
 Checked 2026-12-11. Sources are linked; re-check before relying on any of them.
@@ -488,7 +544,9 @@ Checked 2026-12-11. Sources are linked; re-check before relying on any of them.
    reference run with a model.
 5. [ ] **LoRA-distilled small grader** (#52): fine-tune on the training split, serve behind the provider, promote
    per item type on the held-out set. Done: `scripts/grading/train_lora.py` and LoRA v1 on Qwen3-1.7B (above):
-   much better on the synthetic held-out set, mixed on v1. Done: broader training data (synth-v2). To do: LoRA v2
-   on it, then the same comparison on v1, synthetic v1 and synthetic v2.
+   much better on the synthetic held-out set, mixed on v1. Done: broader training data (synth-v2) and LoRA v2 on
+   it (above): recall on model-graded answers 42.9% → 60.0% on v1 and 59.5% → 88.5% on synthetic v2, short writing
+   still unsolved, not promoted. To do: a reference run to match, more hand-written cases per type, and a fix for
+   short writing.
 6. [ ] **Grammalecte for free writing**, server-side, if the eval shows it adds recall without false
    corrections.

@@ -47,7 +47,9 @@ First local run: Qwen3-1.7B on SGLang (thinking off via `--extra-body`, `--const
 deterministic inference), both sets, reports in `evals/feedback/reports/` and numbers in `docs/grading.md`; not promoted.
 LoRA v1 (`scripts/grading/train_lora.py`, Qwen3-1.7B, 3 epochs on the synthetic train split, weights not committed):
 better on every synthetic metric, but on v1 it calls six wrong answers correct, mostly error kinds the generator never makes; not promoted. (Its training data had four
-items close to v1 hand cases; synth-v2 removes such overlap.) LoRA v2 on synth-v2: not yet trained.
+items close to v1 hand cases; synth-v2 removes such overlap.) LoRA v2 (same recipe on synth-v2): recall on model-graded answers
+42.9% → 60.0% on v1 and 59.5% → 88.5% on synthetic v2, catches the structural errors v1 missed, but short writing is still unsolved
+(0 of 10 on v1) and it has more false corrections than v1 on the hand set; not promoted. Numbers in `docs/grading.md`.
 Grading (`docs/grading.md`, milestone Grading): closed text items that miss the key go first to the offline analyzer (`lib/grading/`: word alignment +
 a Lexique 3.83 form table in `content/morph/`, CC BY-SA), which explains provable form errors (auxiliary, person, agreement, determiners, elision,
 negation, accents, misspellings, homophones via Lexique pronunciations, hyphens) with no model call; anything else is "unsure" and goes to the model.
